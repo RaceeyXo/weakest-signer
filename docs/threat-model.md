@@ -1,0 +1,29 @@
+# Threat model
+
+## The attacker
+
+Someone with a cryptographically relevant quantum computer who can recover an Ed25519 private key from its public key (Shor's algorithm). Every Stellar G-address *is* an Ed25519 public key, so every classic key is exposed from the moment it exists.
+
+The attacker cannot forge ML-DSA signatures and cannot invert SHA-256 (Grover's speed-up is not enough at 256 bits).
+
+## The question Weakest Signer answers
+
+> For this asset, which privileged actions could that attacker perform by forging only Ed25519 signatures?
+
+Privileged actions: minting, freezing holders, clawing back balances, taking over the issuer account, and handing the Stellar Asset Contract admin role to themselves.
+
+## Not covered
+
+- Holders' own accounts (that is what quantum-safe wallets address).
+- Consensus: validators sign SCP messages with Ed25519.
+- Bridges, anchors, oracles and off-chain custody of the issuer's keys.
+- Upgradeable contracts that hold assets, unless they are the SAC admin.
+- Implementation bugs in the ML-DSA host function or in this code.
+
+## Why the attestation is itself post-quantum
+
+If the verdict were authorised by the relayer's Ed25519 key, the same attacker could write "SAFE" next to a vulnerable asset. Instead the registry checks an ML-DSA-65 signature from a scanner key that consumers choose to trust, binds the network id and the scan ledger into the signed message, and refuses older scans.
+
+## Known gap
+
+The scanner's own ML-DSA seed is a file on the operator's machine. Protect it like any signing key; rotate by registering a new key and telling consumers the new scanner id.

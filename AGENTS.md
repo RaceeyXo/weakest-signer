@@ -1,0 +1,55 @@
+# Notes for coding agents (Claude Code and others)
+
+Read README.md first. This file is the working plan for the hackathon.
+
+## Hard constraints
+
+- **Deadline: 29 December 2026, 20:00 UTC (21:00 Lagos).** Submit by the 28th.
+- Judges clone and run it. Score: working product 30, innovation 25, market fit 25, code quality 20. Only work done 14–29 Dec counts. Anything unconfirmed counts as not done, so keep the README Status table honest.
+- Every verdict must err toward `UNKNOWN`, never toward `SAFE`.
+- Never commit `.weakest-signer/` (the ML-DSA seed) or any `S...` secret.
+
+## Invariants: break these and the tests should fail
+
+1. The signed message layout in `scanner/src/attest.ts` (`buildMessage`) and `contracts/attestation-registry/src/lib.rs` (`message`) are identical: `WSv1 ‖ subject(32) ‖ report_hash(32) ‖ verdict u32 BE ‖ scanned_ledger u32 BE ‖ network_id(32)`, context `weakest-signer`.
+2. If you change either, run `cd scanner && npm run gen-vector`, then `npm test` and `cargo test` from the root.
+3. `scanner/src/authority.ts` stays pure (no network). Add a test there for every new rule.
+
+## Commands
+
+```bash
+cd scanner && npm test && npx tsc --noEmit -p .
+cargo test
+stellar contract build          # plain cargo needs STELLAR_CLI_VERSION set; use the CLI
+```
+
+## Plan
+
+### Day 1–2 (Dec 18–19): make it real on testnet
+- [ ] Install stellar-cli 30, `stellar contract build`, deploy the registry to testnet, put the contract ID in README.
+- [ ] Run `scan` against testnet USDC (`USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`). Fix `sac.ts` if the instance read or the "not found" detection is wrong; `readSacAdmin` has never run against a live RPC.
+- [ ] `keygen`, `register`, `attest` end to end. Record tx hashes in README.
+
+### Day 3–5 (Dec 20–22): trace contract admins (the innovation)
+- [ ] When the SAC admin is a contract, identify OpenZeppelin `stellar-accounts` smart accounts (v0.8) and read their context rules and signers.
+- [ ] Classify a signer as `ml_dsa` when its verifier contract is a known ML-DSA verifier (Bellwether, Starseal, Woxie, Perch: pin their wasm hashes in a list, do not trust names).
+- [ ] A rule is forgeable only if every signer it requires is Shor-vulnerable. Model this as a new `SacAdmin` kind and test it in `authority.test.ts`.
+- [ ] Recognise role-gated admin contracts (the USDT0 / MGUSD pattern: a manager contract holding the SAC admin with a separate minter role) and follow the minter.
+- [ ] Anything else stays `UNKNOWN` with a reason.
+
+### Day 6–8 (Dec 23–25): something people use
+- [ ] Batch mode: `scan-many assets.txt` producing a table. Scan 10+ real testnet and mainnet assets and commit the results under `results/`.
+- [ ] A web page (static, Vite or plain HTML) that takes `CODE:ISSUER`, shows the authority path as a small tree, and shows the on-chain attestation if one exists.
+- [ ] A migration hint per finding: e.g. "lock issuer, set SAC admin to an ML-DSA smart account" with the exact operations.
+
+### Day 9–10 (Dec 26–28): judges
+- [ ] Example consumer: a tiny contract (or test) showing a lending pool refusing collateral when `check() != 0`.
+- [ ] README: screenshots, contract ID, tx hashes, honest Status table. Optional 2-minute video.
+- [ ] Submit on DoraHacks.
+
+## Background
+
+- CAP-0087: `verify_sig_ml_dsa_{44,65,87}`; SDK: `env.crypto().ml_dsa_65_verify(&pk, &msg, &sig, &ctx)`. Pure FIPS 204 with context; traps on failure.
+- ML-DSA-65: public key 1952 bytes, signature 3309 bytes.
+- Classic accounts cannot hold ML-DSA signers until Stage 2 of the Quantum Preparedness Plan (Q1 2027). When that ships, map the new Horizon signer type in `horizon.ts` `signerKind` to `ml_dsa`.
+- SAC admin starts as the issuer; only the current admin can `set_admin`. A safe pattern: `set_admin` to an ML-DSA smart account, then fully lock the issuer (master weight 0 and no other signers able to meet thresholds).
