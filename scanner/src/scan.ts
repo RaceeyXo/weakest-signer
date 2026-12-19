@@ -1,8 +1,10 @@
 import { analyseAsset } from './authority.js';
 import { latestLedger, loadAccount } from './horizon.js';
 import type { NetworkConfig } from './network.js';
+import { rpc } from '@stellar/stellar-sdk';
 import { readSacAdmin, sacContractId } from './sac.js';
-import type { AssetSubject, Report } from './types.js';
+import { traceContractAdmin } from './trace.js';
+import type { AssetSubject, ClassicAccount, Report, SacAdmin } from './types.js';
 
 export function parseSubject(input: string): AssetSubject {
   const [code, issuer] = input.split(':');
@@ -18,14 +20,10 @@ export async function scanAsset(subject: AssetSubject, net: NetworkConfig): Prom
     latestLedger(net.horizonUrl),
   ]);
   const sacId = sacContractId(subject.code, subject.issuer, net.passphrase);
-  const sacAdmin = await readSacAdmin(net.rpcUrl, sacId);
-  if (sacAdmin.kind === 'account' && sacAdmin.id !== issuer.id) {
-    try {
-      sacAdmin.account = await loadAccount(net.horizonUrl, sacAdmin.id);
-    } catch {
-      // Left undefined: analyseSacAdmin reports it as unknown.
-    }
-  }
+  const server = new rpc.Server(net.rpcUrl);
+  let sacAdmin: SacAdmin = await readSacAdmin(net.rpcUrl, sacId, server);
+  if (sacAdmin.kind === 'contract') sacAdmin = await traceContractAdmin(server, sacAdmin.id, sacId);
+  await loadHolders(net.horizonUrl, issuer, sacAdmin);
 
   const { verdict, findings } = analyseAsset(issuer, sacAdmin);
   return {
@@ -37,4 +35,31 @@ export async function scanAsset(subject: AssetSubject, net: NetworkConfig): Prom
     verdict,
     findings,
   };
+}
+
+/**
+ * Loads every G-address the SAC admin depends on. One that fails to load is
+ * left without an account, which the analysis reports as unknown.
+ */
+async function loadHolders(horizonUrl: string, issuer: ClassicAccount, admin: SacAdmin): Promise<void> {
+  const cache = new Map<string, Promise<ClassicAccount | undefined>>([[issuer.id, Promise.resolve(issuer)]]);
+  const load = (id: string) => {
+    let p = cache.get(id);
+    if (!p) {
+      p = loadAccount(horizonUrl, id).catch(() => undefined);
+      cache.set(id, p);
+    }
+    return p;
+  };
+  if (admin.kind === 'account') {
+    admin.account = await load(admin.id);
+  } else if (admin.kind === 'managed') {
+    await Promise.all(
+      admin.routes.flatMap((r) =>
+        r.holders.map(async (h) => {
+          if (h.kind === 'account') h.account = await load(h.id);
+        }),
+      ),
+    );
+  }
 }

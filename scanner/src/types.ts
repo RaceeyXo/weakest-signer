@@ -43,17 +43,40 @@ export type Capability =
   | 'take_over_issuer'
   | 'change_sac_admin';
 
+/** Who holds a role inside an admin contract. */
+export type Holder =
+  | { kind: 'account'; id: string; account?: ClassicAccount }
+  | { kind: 'contract'; id: string };
+
+/**
+ * One way to reach a SAC capability through an admin contract. Every holder
+ * listed must authorise (for example the pauser to unpause, then the minter
+ * controller to configure a minter), so the route is forgeable only if all
+ * of them are.
+ */
+export interface Route {
+  capability: Capability;
+  /** How, e.g. 'role "admin" → upgrade (replaces the contract code)'. */
+  via: string;
+  holders: Holder[];
+}
+
 /**
  * Who controls the Stellar Asset Contract admin role.
  * - `none`: no SAC is deployed, so only the classic issuer path exists.
  * - `account`: a G-address, evaluated like any classic account.
- * - `contract`: a C-address; its auth rules must be traced (TODO).
+ * - `contract`: a C-address we could not trace; every capability is unknown.
+ * - `managed`: a contract whose wasm hash matches a known profile, traced to
+ *   the role holders behind each capability. `source` says where the role
+ *   map came from; it is published source, not a verified build, so a
+ *   managed admin never lets the verdict come out SAFE on its own.
  * - `unreadable`: we could not read it; the verdict must not say SAFE.
  */
 export type SacAdmin =
   | { kind: 'none' }
   | { kind: 'account'; id: string; account?: ClassicAccount }
-  | { kind: 'contract'; id: string }
+  | { kind: 'contract'; id: string; reason?: string }
+  | { kind: 'managed'; id: string; profile: string; source: string; routes: Route[] }
   | { kind: 'unreadable'; reason: string };
 
 export type Forgeable = 'yes' | 'no' | 'unknown';

@@ -6,10 +6,13 @@
  * Pure functions, no network. Everything here is unit tested.
  */
 import type {
+  Capability,
   ClassicAccount,
   Finding,
+  Holder,
   Forgeable,
   KeyKind,
+  Route,
   SacAdmin,
   ThresholdLevel,
   Verdict,
@@ -163,15 +166,14 @@ export function analyseSacAdmin(admin: SacAdmin, issuer: ClassicAccount): Findin
       return caps.map((c) => classicFinding(c, label, account, 'med'));
     }
     case 'contract':
-      // TODO(day 2): trace contract admins. Recognise OpenZeppelin smart
-      // accounts and read their signer rules; an account whose every rule
-      // requires an ML-DSA verifier signer is 'no'.
       return caps.map((capability) => ({
         capability,
         path: [`SAC admin contract ${short(admin.id)}`],
         forgeable: 'unknown' as const,
-        reason: 'SAC admin is a contract; its authorisation rules are not traced yet',
+        reason: admin.reason ?? 'SAC admin is a contract; its authorisation rules are not traced yet',
       }));
+    case 'managed':
+      return caps.map((capability) => managedFinding(admin, capability));
     case 'unreadable':
       return caps.map((capability) => ({
         capability,
@@ -180,6 +182,78 @@ export function analyseSacAdmin(admin: SacAdmin, issuer: ClassicAccount): Findin
         reason: `Could not read the SAC admin: ${admin.reason}`,
       }));
   }
+}
+
+function holderFinding(capability: Capability, holder: Holder): Finding {
+  if (holder.kind === 'contract') {
+    return {
+      capability,
+      path: [`held by contract ${short(holder.id)}`],
+      forgeable: 'unknown',
+      reason: 'a role is held by a contract whose rules are not traced',
+    };
+  }
+  if (!holder.account) {
+    return {
+      capability,
+      path: [`held by ${short(holder.id)}`],
+      forgeable: 'unknown',
+      reason: 'a role is held by a G-address we could not load',
+    };
+  }
+  // Soroban require_auth on a G-address checks the medium threshold.
+  return classicFinding(capability, 'held by', holder.account, 'med');
+}
+
+/**
+ * One route through an admin contract. Every holder must authorise, so the
+ * route is closed if any holder is safe, open only if all are forgeable.
+ */
+export function routeFinding(route: Route): Finding {
+  const { capability, via, holders } = route;
+  const per = holders.map((h) => holderFinding(capability, h));
+  const path = [via, ...per.flatMap((f) => f.path)];
+  if (per.length === 0) {
+    return { capability, path, forgeable: 'unknown', reason: 'route with no holders' };
+  }
+  const closed = per.find((f) => f.forgeable === 'no');
+  if (closed) return { capability, path, forgeable: 'no', reason: closed.reason };
+  const open = per.find((f) => f.forgeable === 'unknown');
+  if (open) return { capability, path, forgeable: 'unknown', reason: open.reason };
+  return {
+    capability,
+    path,
+    forgeable: 'yes',
+    reason: per.length === 1 ? per[0]!.reason : `Forging Ed25519 signers alone satisfies all ${per.length} required roles`,
+  };
+}
+
+/**
+ * A capability reached through a profiled admin contract. Any forgeable route
+ * is enough. A capability with every route closed is still UNKNOWN: the role
+ * map comes from published source, not from a build we verified against the
+ * deployed wasm, so it must not produce SAFE by itself.
+ */
+function managedFinding(admin: Extract<SacAdmin, { kind: 'managed' }>, capability: Capability): Finding {
+  const head = `SAC admin ${admin.profile} ${short(admin.id)}`;
+  const per = admin.routes.filter((r) => r.capability === capability).map(routeFinding);
+  const yes = per.filter((f) => f.forgeable === 'yes');
+  const worst = yes[0] ?? per.find((f) => f.forgeable === 'unknown');
+  if (worst) {
+    const count = worst.forgeable === 'yes' ? `${yes.length} of ${per.length}` : `1 of ${per.length}`;
+    return {
+      capability,
+      path: [head, ...worst.path],
+      forgeable: worst.forgeable,
+      reason: `${worst.reason} (${count} routes ${worst.forgeable === 'yes' ? 'forgeable' : 'unresolved'})`,
+    };
+  }
+  return {
+    capability,
+    path: [head, `${per.length} routes, all closed`],
+    forgeable: 'unknown',
+    reason: `Every route is closed per ${admin.source}, but that role map is not tied to a verified build of the deployed wasm`,
+  };
 }
 
 /** EXPOSED beats UNKNOWN beats SAFE. Never report SAFE over an unknown. */
