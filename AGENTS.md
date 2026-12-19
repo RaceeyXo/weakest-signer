@@ -26,9 +26,10 @@ stellar contract build          # plain cargo needs STELLAR_CLI_VERSION set; use
 ## Plan
 
 ### Day 1–2 (Dec 18–19): make it real on testnet
-- [ ] Install stellar-cli 30, `stellar contract build`, deploy the registry to testnet, put the contract ID in README.
-- [ ] Run `scan` against testnet USDC (`USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`). Fix `sac.ts` if the instance read or the "not found" detection is wrong; `readSacAdmin` has never run against a live RPC.
-- [ ] `keygen`, `register`, `attest` end to end. Record tx hashes in README.
+- [x] Install stellar-cli 30, `stellar contract build`, deploy the registry to testnet, put the contract ID in README.
+- [x] Run `scan` against testnet USDC (`USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`). Fix `sac.ts` if the instance read or the "not found" detection is wrong; `readSacAdmin` has never run against a live RPC.
+- [x] `keygen`, `register`, `attest` end to end. Record tx hashes in README.
+- [ ] Exercise a rejection on testnet (tampered signature or replayed scan) and record the failed tx.
 
 ### Day 3–5 (Dec 20–22): trace contract admins (the innovation)
 - [ ] When the SAC admin is a contract, identify OpenZeppelin `stellar-accounts` smart accounts (v0.8) and read their context rules and signers.

@@ -2,7 +2,7 @@
  * Relays a signed verdict to the registry. The relayer only pays the fee;
  * the registry trusts the ML-DSA signature, not the relayer.
  *
- * Not yet run against testnet: see AGENTS.md, day 2.
+ * Run end to end on testnet on 19 Dec 2026: see the README for tx hashes.
  */
 import { BASE_FEE, Contract, Keypair, TransactionBuilder, nativeToScVal, rpc, xdr } from '@stellar/stellar-sdk';
 import type { NetworkConfig } from './network.js';
