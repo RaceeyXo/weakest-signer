@@ -6,7 +6,9 @@
  * Pure functions, no network. Everything here is unit tested.
  */
 import type {
+  AccountSigner,
   Capability,
+  ContextRule,
   ClassicAccount,
   Finding,
   Holder,
@@ -14,6 +16,7 @@ import type {
   KeyKind,
   Route,
   SacAdmin,
+  SmartAccount,
   ThresholdLevel,
   Verdict,
 } from './types.js';
@@ -142,7 +145,7 @@ export function analyseIssuer(issuer: ClassicAccount): Finding[] {
   return findings;
 }
 
-export function analyseSacAdmin(admin: SacAdmin, issuer: ClassicAccount): Finding[] {
+export function analyseSacAdmin(admin: SacAdmin, issuer: ClassicAccount, sacId = ''): Finding[] {
   // Capabilities the SAC admin holds. Freeze and clawback through the SAC
   // still depend on the issuer's flags, so only list them when enabled.
   const caps: Finding['capability'][] = ['mint', 'change_sac_admin'];
@@ -174,6 +177,10 @@ export function analyseSacAdmin(admin: SacAdmin, issuer: ClassicAccount): Findin
       }));
     case 'managed':
       return caps.map((capability) => managedFinding(admin, capability));
+    case 'smart_account':
+      // The SAC calls require_auth on its admin: the auth context is a call
+      // to the SAC itself.
+      return caps.map((capability) => smartAccountFinding(capability, admin.smart, sacId));
     case 'unreadable':
       return caps.map((capability) => ({
         capability,
@@ -184,14 +191,20 @@ export function analyseSacAdmin(admin: SacAdmin, issuer: ClassicAccount): Findin
   }
 }
 
-function holderFinding(capability: Capability, holder: Holder): Finding {
+function holderFinding(capability: Capability, holder: Holder, target: string, depth = 0): Finding {
   if (holder.kind === 'contract') {
     return {
       capability,
       path: [`held by contract ${short(holder.id)}`],
       forgeable: 'unknown',
-      reason: 'a role is held by a contract whose rules are not traced',
+      reason: holder.reason ?? 'a role is held by a contract whose rules are not traced',
     };
+  }
+  if (holder.kind === 'smart_account') {
+    if (depth > 2) {
+      return { capability, path: [`smart account ${short(holder.id)}`], forgeable: 'unknown', reason: 'smart accounts nested too deep to trace' };
+    }
+    return smartAccountFinding(capability, holder.smart, target, depth + 1);
   }
   if (!holder.account) {
     return {
@@ -209,9 +222,9 @@ function holderFinding(capability: Capability, holder: Holder): Finding {
  * One route through an admin contract. Every holder must authorise, so the
  * route is closed if any holder is safe, open only if all are forgeable.
  */
-export function routeFinding(route: Route): Finding {
+export function routeFinding(route: Route, target = ''): Finding {
   const { capability, via, holders } = route;
-  const per = holders.map((h) => holderFinding(capability, h));
+  const per = holders.map((h) => holderFinding(capability, h, target));
   const path = [via, ...per.flatMap((f) => f.path)];
   if (per.length === 0) {
     return { capability, path, forgeable: 'unknown', reason: 'route with no holders' };
@@ -236,7 +249,7 @@ export function routeFinding(route: Route): Finding {
  */
 function managedFinding(admin: Extract<SacAdmin, { kind: 'managed' }>, capability: Capability): Finding {
   const head = `SAC admin ${admin.profile} ${short(admin.id)}`;
-  const per = admin.routes.filter((r) => r.capability === capability).map(routeFinding);
+  const per = admin.routes.filter((r) => r.capability === capability).map((r) => routeFinding(r, admin.id));
   const yes = per.filter((f) => f.forgeable === 'yes');
   const worst = yes[0] ?? per.find((f) => f.forgeable === 'unknown');
   if (worst) {
@@ -256,6 +269,93 @@ function managedFinding(admin: Extract<SacAdmin, { kind: 'managed' }>, capabilit
   };
 }
 
+/** Is a signer's signature forgeable by someone who can break Ed25519 and ECDSA? */
+function signerFinding(capability: Capability, signer: AccountSigner, target: string, depth: number): Finding {
+  if (signer.kind === 'delegated') return holderFinding(capability, signer.holder, target, depth);
+  const at = `verifier ${short(signer.verifier)}`;
+  switch (signer.scheme) {
+    case 'ed25519':
+    case 'secp256r1':
+      return { capability, path: [`${signer.scheme} key via ${at}`], forgeable: 'yes', reason: `a ${signer.scheme} signer: forgeable with Shor` };
+    case 'ml_dsa':
+      return { capability, path: [`ML-DSA key via ${at}`], forgeable: 'no', reason: 'an ML-DSA signer' };
+    case undefined:
+      return {
+        capability,
+        path: [`key via ${at}${signer.wasmHash ? ` (wasm ${signer.wasmHash.slice(0, 12)}…)` : ''}`],
+        forgeable: 'unknown',
+        reason: 'a signer checked by a verifier whose wasm hash is not pinned',
+      };
+  }
+}
+
+/** Can a context rule authorise a call to `target`? An empty target means unknown: every call rule counts. */
+export function ruleApplies(rule: ContextRule, smart: SmartAccount, target: string): boolean {
+  if (rule.validUntil !== undefined && rule.validUntil < smart.asOfLedger) return false;
+  switch (rule.context.kind) {
+    case 'default':
+      return true;
+    case 'create':
+      return false;
+    case 'call':
+      // A rule for calls to the account itself can add a Default rule or
+      // upgrade the account, so it reaches everything.
+      return rule.context.contract === smart.id || target === '' || rule.context.contract === target;
+  }
+}
+
+/** One context rule. Without policies every signer must sign (OZ do_check_auth). */
+export function ruleFinding(capability: Capability, rule: ContextRule, target: string, depth = 0): Finding {
+  const label = `rule ${rule.id} "${rule.name}"`;
+  if (rule.policies.length > 0) {
+    return {
+      capability,
+      path: [label, `${rule.policies.length} policies: ${rule.policies.map(short).join(', ')}`],
+      forgeable: 'unknown',
+      reason: 'a context rule with policies, which are not traced',
+    };
+  }
+  if (rule.signers.length === 0) {
+    return { capability, path: [label, 'no signers, no policies'], forgeable: 'yes', reason: 'a context rule that needs no signature' };
+  }
+  const per = rule.signers.map((sg) => signerFinding(capability, sg, target, depth));
+  const path = [label, ...per.flatMap((f) => f.path)];
+  const closed = per.find((f) => f.forgeable === 'no');
+  if (closed) return { capability, path, forgeable: 'no', reason: `${label} also needs ${closed.reason}` };
+  const open = per.find((f) => f.forgeable === 'unknown');
+  if (open) return { capability, path, forgeable: 'unknown', reason: `${label} depends on ${open.reason}` };
+  return { capability, path, forgeable: 'yes', reason: `every signer of ${label} is quantum-vulnerable` };
+}
+
+/**
+ * A smart account authorising a call to `target`: the caller picks any one
+ * applicable rule, so one forgeable rule is enough. All rules closed is still
+ * UNKNOWN: the account's code is identified by storage layout, not by a
+ * verified build, so it must not produce SAFE by itself.
+ */
+export function smartAccountFinding(capability: Capability, smart: SmartAccount, target: string, depth = 0): Finding {
+  const head = `smart account ${short(smart.id)}`;
+  const rules = smart.rules.filter((r) => ruleApplies(r, smart, target));
+  const per = rules.map((r) => ruleFinding(capability, r, target, depth));
+  const worst = per.find((f) => f.forgeable === 'yes') ?? per.find((f) => f.forgeable === 'unknown');
+  if (worst) {
+    const n = per.filter((f) => f.forgeable === worst.forgeable).length;
+    return {
+      capability,
+      path: [head, ...worst.path],
+      forgeable: worst.forgeable,
+      reason: `Smart account: ${worst.reason} (${n} of ${per.length} applicable rules)`,
+    };
+  }
+  return {
+    capability,
+    path: [head, `${per.length} applicable rules, all closed:`, ...per.flatMap((f) => f.path)],
+    forgeable: 'unknown',
+    reason: 'Every applicable rule needs a signer Shor cannot forge, but the account code (wasm ' +
+      `${smart.wasmHash.slice(0, 12)}…) is recognised by storage layout, not a verified build`,
+  };
+}
+
 /** EXPOSED beats UNKNOWN beats SAFE. Never report SAFE over an unknown. */
 export function verdictOf(findings: Finding[]): Verdict {
   if (findings.some((f) => f.forgeable === 'yes')) return 'EXPOSED';
@@ -263,7 +363,11 @@ export function verdictOf(findings: Finding[]): Verdict {
   return 'SAFE';
 }
 
-export function analyseAsset(issuer: ClassicAccount, sacAdmin: SacAdmin): { verdict: Verdict; findings: Finding[] } {
-  const findings = [...analyseIssuer(issuer), ...analyseSacAdmin(sacAdmin, issuer)];
+export function analyseAsset(
+  issuer: ClassicAccount,
+  sacAdmin: SacAdmin,
+  sacId = '',
+): { verdict: Verdict; findings: Finding[] } {
+  const findings = [...analyseIssuer(issuer), ...analyseSacAdmin(sacAdmin, issuer, sacId)];
   return { verdict: verdictOf(findings), findings };
 }

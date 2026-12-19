@@ -43,10 +43,51 @@ export type Capability =
   | 'take_over_issuer'
   | 'change_sac_admin';
 
+/** Signature schemes a pinned verifier contract checks. */
+export type VerifierScheme = 'ed25519' | 'secp256r1' | 'ml_dsa';
+
+/** A signer in an OpenZeppelin smart-account context rule. */
+export type AccountSigner =
+  /** Signer::Delegated(address): that address's own auth. */
+  | { kind: 'delegated'; holder: Holder }
+  /**
+   * Signer::External(verifier, key). `scheme` is set only when the verifier's
+   * wasm hash is pinned; an unpinned verifier is never trusted by name.
+   */
+  | { kind: 'external'; verifier: string; wasmHash?: string; scheme?: VerifierScheme };
+
+/** Which calls a context rule may authorise. */
+export type RuleContext =
+  | { kind: 'default' }
+  | { kind: 'call'; contract: string }
+  /** CreateContract / CreateContractExternalRef: cannot authorise a call. */
+  | { kind: 'create' };
+
+export interface ContextRule {
+  id: number;
+  name: string;
+  context: RuleContext;
+  /** Last ledger the rule is valid for; absent means no expiry. */
+  validUntil?: number;
+  signers: AccountSigner[];
+  /** Policy contracts; with any policy the rule's checks are not traced. */
+  policies: string[];
+}
+
+/** An OpenZeppelin stellar-accounts (v0.8 layout) smart account, as read. */
+export interface SmartAccount {
+  id: string;
+  wasmHash: string;
+  /** Ledger the rules were read at, for expiry. */
+  asOfLedger: number;
+  rules: ContextRule[];
+}
+
 /** Who holds a role inside an admin contract. */
 export type Holder =
   | { kind: 'account'; id: string; account?: ClassicAccount }
-  | { kind: 'contract'; id: string };
+  | { kind: 'contract'; id: string; reason?: string }
+  | { kind: 'smart_account'; id: string; smart: SmartAccount };
 
 /**
  * One way to reach a SAC capability through an admin contract. Every holder
@@ -70,6 +111,8 @@ export interface Route {
  *   the role holders behind each capability. `source` says where the role
  *   map came from; it is published source, not a verified build, so a
  *   managed admin never lets the verdict come out SAFE on its own.
+ * - `smart_account`: an OpenZeppelin smart account, judged by its context
+ *   rules; like `managed`, never SAFE on its own (code not build-verified).
  * - `unreadable`: we could not read it; the verdict must not say SAFE.
  */
 export type SacAdmin =
@@ -77,6 +120,7 @@ export type SacAdmin =
   | { kind: 'account'; id: string; account?: ClassicAccount }
   | { kind: 'contract'; id: string; reason?: string }
   | { kind: 'managed'; id: string; profile: string; source: string; routes: Route[] }
+  | { kind: 'smart_account'; id: string; smart: SmartAccount }
   | { kind: 'unreadable'; reason: string };
 
 export type Forgeable = 'yes' | 'no' | 'unknown';

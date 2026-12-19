@@ -138,7 +138,7 @@ describe('traceContractAdmin', () => {
       reader([instance(wasm(), storage())], [temp(symbolVec('PendingAdmin'), addr(pending))]),
       ADMIN_CONTRACT,
       SAC,
-      { [HASH]: fiatTokenAdmin },
+      { profiles: { [HASH]: fiatTokenAdmin }, asOfLedger: 1 },
     );
     expect(r.kind).toBe('managed');
     if (r.kind !== 'managed') return;
@@ -146,14 +146,14 @@ describe('traceContractAdmin', () => {
   });
 
   it('an unknown wasm hash is an untraced contract, never trusted by name', async () => {
-    const r = await traceContractAdmin(reader([instance(wasm(), storage())]), ADMIN_CONTRACT, SAC, {});
+    const r = await traceContractAdmin(reader([instance(wasm(), storage())]), ADMIN_CONTRACT, SAC, { profiles: {}, asOfLedger: 1 });
     expect(r).toMatchObject({ kind: 'contract', id: ADMIN_CONTRACT });
     expect(r.kind === 'contract' && r.reason).toMatch(/abababababab/);
   });
 
   it('an RPC failure or a missing instance is an untraced contract', async () => {
     const failing = { getLedgerEntries: async () => Promise.reject({ code: 500, message: 'boom' }) };
-    expect(await traceContractAdmin(failing, ADMIN_CONTRACT, SAC)).toMatchObject({ kind: 'contract', reason: expect.stringMatching(/boom/) });
-    expect((await traceContractAdmin(reader([]), ADMIN_CONTRACT, SAC)).kind).toBe('contract');
+    expect(await traceContractAdmin(failing, ADMIN_CONTRACT, SAC, { asOfLedger: 1 })).toMatchObject({ kind: 'contract', reason: expect.stringMatching(/boom/) });
+    expect((await traceContractAdmin(reader([]), ADMIN_CONTRACT, SAC, { asOfLedger: 1 })).kind).toBe('contract');
   });
 });

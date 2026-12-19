@@ -1,14 +1,26 @@
 /**
- * Traces a SAC admin that is a contract: reads its wasm hash and storage from
- * RPC and, when the hash has a profile, turns its roles into routes.
- * Anything unrecognised or unreadable stays an untraced contract (UNKNOWN).
+ * Traces a SAC admin that is a contract. A contract is matched, in order, to
+ *  1. an admin-contract profile pinned by wasm hash (src/profiles.ts), or
+ *  2. the OpenZeppelin smart-account storage layout (src/smart_account.ts).
+ * Contracts that hold roles, or sign as Delegated signers, are resolved the
+ * same way, a few levels deep. Anything unrecognised or unreadable stays an
+ * untraced contract, which the analysis reports as UNKNOWN.
  */
 import { Address, Contract, xdr } from '@stellar/stellar-sdk';
 import { ADMIN_PROFILES, traceAdmin, type AdminProfile } from './profiles.js';
 import { describeError, type LedgerEntryReader } from './sac.js';
-import type { SacAdmin } from './types.js';
+import { isMismatch, readSmartAccount } from './smart_account.js';
+import type { Holder, SacAdmin } from './types.js';
+import { VERIFIERS, type PinnedVerifier } from './verifiers.js';
 
-const toHexString = (b: Uint8Array) => Buffer.from(b).toString('hex');
+const MAX_DEPTH = 2;
+
+export interface TraceOptions {
+  profiles?: Record<string, AdminProfile>;
+  verifiers?: Record<string, PinnedVerifier>;
+  /** Ledger the scan reads at; smart-account rules expire against it. */
+  asOfLedger: number;
+}
 
 function contractDataKey(contractId: string, key: xdr.ScVal, durability: 'temporary' | 'persistent'): xdr.LedgerKey {
   return xdr.LedgerKey.contractData(
@@ -20,53 +32,100 @@ function contractDataKey(contractId: string, key: xdr.ScVal, durability: 'tempor
   );
 }
 
-export async function traceContractAdmin(
-  client: LedgerEntryReader,
-  adminId: string,
-  sacId: string,
-  profiles: Record<string, AdminProfile> = ADMIN_PROFILES,
-): Promise<SacAdmin> {
-  const untraced = (reason: string): SacAdmin => ({ kind: 'contract', id: adminId, reason });
+type Instance = { wasmHash: string; storage: xdr.ScMapEntry[] } | { reason: string };
 
-  let instanceData: xdr.LedgerEntryData | undefined;
+async function readInstance(client: LedgerEntryReader, id: string): Promise<Instance> {
+  let data: xdr.LedgerEntryData | undefined;
   try {
-    instanceData = (await client.getLedgerEntries(new Contract(adminId).getFootprint())).entries[0]?.val;
+    data = (await client.getLedgerEntries(new Contract(id).getFootprint())).entries[0]?.val;
   } catch (err) {
-    return untraced(`could not read the SAC admin contract: ${describeError(err)}`);
+    return { reason: `could not read contract ${id}: ${describeError(err)}` };
   }
-  if (!instanceData || !xdr.isUnionVariant(instanceData, 'contractData')) {
-    return untraced('SAC admin contract has no instance on chain');
-  }
-  const val = instanceData.contractData.val;
-  if (!xdr.isUnionVariant(val, 'scvContractInstance')) return untraced('SAC admin instance is malformed');
+  if (!data || !xdr.isUnionVariant(data, 'contractData')) return { reason: `contract ${id} has no instance on chain` };
+  const val = data.contractData.val;
+  if (!xdr.isUnionVariant(val, 'scvContractInstance')) return { reason: `contract ${id} instance is malformed` };
   const { executable, storage } = val.instance;
   if (!xdr.isUnionVariant(executable, 'contractExecutableWasm')) {
-    return untraced(`SAC admin contract runs ${executable.type}, which is not traced`);
+    return { reason: `contract ${id} runs ${executable.type}, which is not traced` };
   }
+  return { wasmHash: Buffer.from(executable.wasmHash.toXDR()).toString('hex'), storage: storage ?? [] };
+}
 
-  const wasmHash = toHexString(executable.wasmHash.toXDR());
-  const profile = profiles[wasmHash];
-  if (!profile) {
-    return untraced(`SAC admin is a contract (wasm ${wasmHash.slice(0, 12)}…) with no known profile; its rules are not traced`);
-  }
-
+async function applyProfile(
+  client: LedgerEntryReader,
+  profile: AdminProfile,
+  adminId: string,
+  sacId: string,
+  storage: xdr.ScMapEntry[],
+): Promise<SacAdmin> {
   const extra: Record<string, xdr.ScVal | undefined> = {};
   if (profile.extraKeys.length > 0) {
     let entries: { val: xdr.LedgerEntryData }[];
     try {
-      ({ entries } = await client.getLedgerEntries(
-        ...profile.extraKeys.map((k) => contractDataKey(adminId, k.key, k.durability)),
-      ));
+      ({ entries } = await client.getLedgerEntries(...profile.extraKeys.map((k) => contractDataKey(adminId, k.key, k.durability))));
     } catch (err) {
-      return untraced(`could not read ${profile.name} storage: ${describeError(err)}`);
+      return { kind: 'contract', id: adminId, reason: `could not read ${profile.name} storage: ${describeError(err)}` };
     }
     for (const k of profile.extraKeys) {
-      const hit = entries.find(
-        (e) => xdr.isUnionVariant(e.val, 'contractData') && e.val.contractData.key.equals(k.key),
-      );
+      const hit = entries.find((e) => xdr.isUnionVariant(e.val, 'contractData') && e.val.contractData.key.equals(k.key));
       extra[k.name] = hit && xdr.isUnionVariant(hit.val, 'contractData') ? hit.val.contractData.val : undefined;
     }
   }
+  return traceAdmin(profile, { id: adminId, sacId, instance: storage, extra });
+}
 
-  return traceAdmin(profile, { id: adminId, sacId, instance: storage ?? [], extra });
+/** Resolves a contract that must authorise something: smart account, or untraced. */
+export async function resolveContractHolder(
+  client: LedgerEntryReader,
+  id: string,
+  opts: TraceOptions,
+  depth = 0,
+): Promise<Holder> {
+  const inst = await readInstance(client, id);
+  if ('reason' in inst) return { kind: 'contract', id, reason: inst.reason };
+  const smart = await readSmartAccount(client, id, inst.wasmHash, inst.storage, opts.asOfLedger, opts.verifiers ?? VERIFIERS);
+  if (isMismatch(smart)) {
+    return { kind: 'contract', id, reason: `contract (wasm ${inst.wasmHash.slice(0, 12)}…) is not a recognised account: ${smart.mismatch}` };
+  }
+  if (depth < MAX_DEPTH) {
+    for (const rule of smart.rules) {
+      for (const s of rule.signers) {
+        if (s.kind === 'delegated' && s.holder.kind === 'contract') {
+          s.holder = await resolveContractHolder(client, s.holder.id, opts, depth + 1);
+        }
+      }
+    }
+  }
+  return { kind: 'smart_account', id, smart };
+}
+
+export async function traceContractAdmin(
+  client: LedgerEntryReader,
+  adminId: string,
+  sacId: string,
+  opts: TraceOptions,
+): Promise<SacAdmin> {
+  const inst = await readInstance(client, adminId);
+  if ('reason' in inst) return { kind: 'contract', id: adminId, reason: inst.reason };
+
+  const profile = (opts.profiles ?? ADMIN_PROFILES)[inst.wasmHash];
+  if (profile) {
+    const traced = await applyProfile(client, profile, adminId, sacId, inst.storage);
+    if (traced.kind === 'managed') {
+      for (const route of traced.routes) {
+        for (const [i, h] of route.holders.entries()) {
+          if (h.kind === 'contract') route.holders[i] = await resolveContractHolder(client, h.id, opts, 1);
+        }
+      }
+    }
+    return traced;
+  }
+
+  const holder = await resolveContractHolder(client, adminId, opts);
+  if (holder.kind === 'smart_account') return { kind: 'smart_account', id: adminId, smart: holder.smart };
+  return {
+    kind: 'contract',
+    id: adminId,
+    reason: `SAC admin is a contract (wasm ${inst.wasmHash.slice(0, 12)}…) with no known profile and not a recognised smart account; its rules are not traced`,
+  };
 }
