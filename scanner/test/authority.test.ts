@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { analyseAsset, analyseThreshold, routeFinding } from '../src/authority.js';
+import { Address, Keypair } from '@stellar/stellar-sdk';
+import { analyseAsset, analyseThreshold, routeFinding, ruleApplies, smartAccountFinding } from '../src/authority.js';
 import { signerKind } from '../src/horizon.js';
-import type { ClassicAccount, Holder, Route, SacAdmin } from '../src/types.js';
+import type { AccountSigner, ClassicAccount, ContextRule, Holder, Route, SacAdmin, SmartAccount } from '../src/types.js';
 
 const ISSUER = 'GISSUERXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX';
 
@@ -117,6 +118,93 @@ describe('admin contracts traced through a profile', () => {
   it('an untraced contract keeps the reason the tracer gave', () => {
     const r = analyseAsset(locked(), { kind: 'contract', id: 'CX', reason: 'wasm abc… has no known profile' });
     expect(r.findings[r.findings.length - 1]?.reason).toBe('wasm abc… has no known profile');
+  });
+});
+
+
+// ---- OpenZeppelin smart accounts --------------------------------------------
+
+const cid = (n: number) => Address.contract(Buffer.alloc(32, n)).toString();
+const SAC = cid(1);
+const ACCOUNT = cid(2);
+const MLDSA_VERIFIER = cid(3);
+const ED_VERIFIER = cid(4);
+const OTHER = cid(5);
+const c = cid;
+
+const edAccount = (id: string): ClassicAccount => ({
+  id,
+  signers: [{ key: id, kind: 'ed25519', weight: 1 }],
+  thresholds: { low: 0, med: 0, high: 0 },
+  flags: { authRequired: false, authRevocable: false, authImmutable: false, authClawbackEnabled: false },
+});
+const lockedIssuer = (): ClassicAccount => ({ ...edAccount('GISSUER'), signers: [{ key: 'GISSUER', kind: 'ed25519', weight: 0 }] });
+
+const mldsa: AccountSigner = { kind: 'external', verifier: MLDSA_VERIFIER, scheme: 'ml_dsa' };
+const edExternal: AccountSigner = { kind: 'external', verifier: ED_VERIFIER, scheme: 'ed25519' };
+const unpinned: AccountSigner = { kind: 'external', verifier: OTHER, wasmHash: 'ff'.repeat(32) };
+const gKey = Keypair.random().publicKey();
+const delegatedEd: AccountSigner = { kind: 'delegated', holder: { kind: 'account', id: gKey, account: edAccount(gKey) } };
+
+const rule = (over: Partial<ContextRule> = {}): ContextRule => ({
+  id: 0,
+  name: 'default',
+  context: { kind: 'default' },
+  signers: [mldsa],
+  policies: [],
+  ...over,
+});
+const account = (rules: ContextRule[], asOfLedger = 100): SmartAccount => ({ id: ACCOUNT, wasmHash: 'f9'.repeat(32), asOfLedger, rules });
+const verdict = (smart: SmartAccount) => analyseAsset(lockedIssuer(), { kind: 'smart_account', id: ACCOUNT, smart }, SAC).verdict;
+
+describe('smart account analysis (OZ do_check_auth semantics)', () => {
+  it('an account whose only rule needs an ML-DSA signer is UNKNOWN, never SAFE', () => {
+    const f = smartAccountFinding('mint', account([rule()]), SAC);
+    expect(f.forgeable).toBe('unknown');
+    expect(f.reason).toMatch(/not a verified build/);
+    expect(verdict(account([rule()]))).toBe('UNKNOWN');
+  });
+
+  it('one rule an Ed25519 key can satisfy is enough: EXPOSED', () => {
+    expect(verdict(account([rule(), rule({ id: 1, signers: [edExternal] })]))).toBe('EXPOSED');
+    expect(verdict(account([rule({ signers: [delegatedEd] })]))).toBe('EXPOSED');
+  });
+
+  it('without policies every signer must sign, so an ML-DSA co-signer closes the rule', () => {
+    expect(smartAccountFinding('mint', account([rule({ signers: [edExternal, mldsa] })]), SAC).forgeable).toBe('unknown');
+    expect(verdict(account([rule({ signers: [edExternal, delegatedEd] })]))).toBe('EXPOSED');
+  });
+
+  it('call rules count only for the SAC or the account itself', () => {
+    const weak = (contract: string) => rule({ id: 1, context: { kind: 'call', contract }, signers: [edExternal] });
+    expect(verdict(account([rule(), weak(SAC)]))).toBe('EXPOSED');
+    expect(verdict(account([rule(), weak(ACCOUNT)]))).toBe('EXPOSED'); // can add a Default rule or upgrade
+    expect(verdict(account([rule(), weak(OTHER)]))).toBe('UNKNOWN');
+    expect(ruleApplies(weak(OTHER), account([]), '')).toBe(true); // target unknown: assume it applies
+  });
+
+  it('expired and create-contract rules cannot authorise the call', () => {
+    expect(verdict(account([rule(), rule({ id: 1, signers: [edExternal], validUntil: 99 })], 100))).toBe('UNKNOWN');
+    expect(verdict(account([rule(), rule({ id: 1, signers: [edExternal], validUntil: 100 })], 100))).toBe('EXPOSED');
+    expect(verdict(account([rule(), rule({ id: 1, signers: [edExternal], context: { kind: 'create' } })]))).toBe('UNKNOWN');
+  });
+
+  it('policies, unpinned verifiers and contract signers are unknown; a rule with no signers is open', () => {
+    expect(smartAccountFinding('mint', account([rule({ signers: [edExternal], policies: [OTHER] })]), SAC).forgeable).toBe('unknown');
+    expect(smartAccountFinding('mint', account([rule({ signers: [unpinned] })]), SAC).reason).toMatch(/not pinned/);
+    expect(smartAccountFinding('mint', account([rule({ signers: [{ kind: 'delegated', holder: { kind: 'contract', id: OTHER } }] })]), SAC).forgeable).toBe('unknown');
+    expect(verdict(account([rule({ signers: [] })]))).toBe('EXPOSED');
+  });
+
+  it('a smart account holding a role inside a profiled admin contract is judged by its rules', () => {
+    const r = analyseAsset(lockedIssuer(), {
+      kind: 'managed',
+      id: c(9),
+      profile: 'Test',
+      source: 'test',
+      routes: [{ capability: 'mint', via: 'upgrade', holders: [{ kind: 'smart_account', id: ACCOUNT, smart: account([rule({ signers: [delegatedEd] })]) }] }],
+    }, SAC);
+    expect(r.verdict).toBe('EXPOSED');
   });
 });
 
