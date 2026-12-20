@@ -14,6 +14,7 @@ Read README.md first. This file is the working plan for the hackathon.
 1. The signed message layout in `scanner/src/attest.ts` (`buildMessage`) and `contracts/attestation-registry/src/lib.rs` (`message`) are identical: `WSv1 ‖ subject(32) ‖ report_hash(32) ‖ verdict u32 BE ‖ scanned_ledger u32 BE ‖ network_id(32)`, context `weakest-signer`.
 2. If you change either, run `cd scanner && npm run gen-vector`, then `npm test` and `cargo test` from the root.
 3. `scanner/src/authority.ts` stays pure (no network). Add a test there for every new rule.
+4. Contract admins and verifiers are trusted only by wasm hash, and a contract can make a verdict EXPOSED or UNKNOWN but never SAFE on its own.
 
 ## Commands
 
@@ -29,14 +30,17 @@ stellar contract build          # plain cargo needs STELLAR_CLI_VERSION set; use
 - [x] Install stellar-cli 30, `stellar contract build`, deploy the registry to testnet, put the contract ID in README.
 - [x] Run `scan` against testnet USDC (`USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`). Fix `sac.ts` if the instance read or the "not found" detection is wrong; `readSacAdmin` has never run against a live RPC.
 - [x] `keygen`, `register`, `attest` end to end. Record tx hashes in README.
-- [ ] Exercise a rejection on testnet (tampered signature or replayed scan) and record the failed tx.
+- [x] Exercise a rejection on testnet: tampered ML-DSA signature and unregistered scanner rejected by the live registry (in simulation, so no failed tx; see README).
+- [ ] Replay an older signed scan on testnet (`NotNewer`) and a cross-network replay.
 
 ### Day 3–5 (Dec 20–22): trace contract admins (the innovation)
-- [ ] When the SAC admin is a contract, identify OpenZeppelin `stellar-accounts` smart accounts (v0.8) and read their context rules and signers.
-- [ ] Classify a signer as `ml_dsa` when its verifier contract is a known ML-DSA verifier (Bellwether, Starseal, Woxie, Perch: pin their wasm hashes in a list, do not trust names).
-- [ ] A rule is forgeable only if every signer it requires is Shor-vulnerable. Model this as a new `SacAdmin` kind and test it in `authority.test.ts`.
-- [ ] Recognise role-gated admin contracts (the USDT0 / MGUSD pattern: a manager contract holding the SAC admin with a separate minter role) and follow the minter.
-- [ ] Anything else stays `UNKNOWN` with a reason.
+- [x] When the SAC admin is a contract, identify OpenZeppelin `stellar-accounts` smart accounts (v0.8) and read their context rules and signers. (`src/smart_account.ts`; layout unchanged in v0.9.0-rc.1.)
+- [~] Classify a signer as `ml_dsa` when its verifier contract is a known ML-DSA verifier (pinned in `src/verifiers.ts`, by wasm hash only). Pinned: nido ML-DSA-65 verifier, OZ ed25519 example. Still to find and pin: Bellwether, Starseal, Woxie, Perch (no public source or deployment found on 19 Dec).
+- [x] A rule is forgeable only if every signer it requires is Shor-vulnerable. Modelled as `SacAdmin` kinds `smart_account` and `managed`, tested in `authority.test.ts`.
+- [~] Recognise role-gated admin contracts and follow the minter. Done for Circle `FiatTokenAdmin` (testnet USDC; `src/profiles.ts`). Still to profile: MGUSD Minter Gateway (`m0-foundation/mgusd-minter-gateway`, testnet `CCPGOJYZAJ4H5JW2WFN2C5O4SC6DBJB7QD4ACQ2A3GUMKFMYNXLMYJME`), USDT0.
+- [x] Anything else stays `UNKNOWN` with a reason.
+- [ ] Lift the "never SAFE through a contract" cap only with a reproducible build of the admin's wasm (rebuild from source, compare hashes).
+- [ ] Trace OZ policies (simple/weighted threshold) instead of reporting UNKNOWN.
 
 ### Day 6–8 (Dec 23–25): something people use
 - [ ] Batch mode: `scan-many assets.txt` producing a table. Scan 10+ real testnet and mainnet assets and commit the results under `results/`.

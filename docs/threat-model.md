@@ -24,6 +24,12 @@ Privileged actions: minting, freezing holders, clawing back balances, taking ove
 
 If the verdict were authorised by the relayer's Ed25519 key, the same attacker could write "SAFE" next to a vulnerable asset. Instead the registry checks an ML-DSA-65 signature from a scanner key that consumers choose to trust, binds the network id and the scan ledger into the signed message, and refuses older scans.
 
+## Contract admins
+
+When the SAC admin is a contract, the scanner reads its storage and applies a profile (role-gated admin contracts) or the OpenZeppelin smart-account rules. Both are written from published source and matched to the deployed contract by wasm hash, not by a reproducible build. A wrong profile could hide a route, so a contract can only make a verdict EXPOSED or UNKNOWN, never SAFE. Storage the profile does not explain, an incomplete read, a policy, or a verifier whose wasm hash is not pinned all report UNKNOWN.
+
+secp256r1 (passkey) signers are counted as forgeable: Shor breaks elliptic-curve keys generally, not only Ed25519.
+
 ## Known gap
 
 The scanner's own ML-DSA seed is a file on the operator's machine. Protect it like any signing key; rotate by registering a new key and telling consumers the new scanner id.

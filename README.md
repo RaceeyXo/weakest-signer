@@ -46,7 +46,13 @@ Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hac
 | clawback | Clawback (needs `AUTH_CLAWBACK_ENABLED`) | medium | `clawback` |
 | change SAC admin | — | — | `set_admin` |
 
-**Verdicts.** `EXPOSED` if any capability is forgeable with Ed25519 alone. `UNKNOWN` if any path runs through something not traced (for example a contract admin). `SAFE` only when every path is closed. The scanner never reports SAFE over an unknown.
+**Verdicts.** `EXPOSED` if any capability is forgeable with Ed25519 alone. `UNKNOWN` if any path runs through something not traced. `SAFE` only when every path is closed. The scanner never reports SAFE over an unknown.
+
+**Tracing contract admins.** When the SAC admin is a contract, the scanner follows it to the keys behind it:
+
+- **Role-gated admin contracts**, matched by **wasm hash** (never by name) to a profile written from the contract's published source (`scanner/src/profiles.ts`). The first profile is Circle's `FiatTokenAdmin`, which holds testnet USDC's SAC admin. Its `admin` role can `upgrade` the contract, which reaches every capability. The owner, `minter_asset_controller` and `blocklister` reach mint or freeze. Pending role transfers and the paused state are read too. Storage that the source does not explain leaves the contract untraced.
+- **OpenZeppelin smart accounts** (stellar-accounts v0.8 layout), recognised by their storage. Every context rule is read and judged the way `do_check_auth` does: the caller picks one live rule for the call (Default, the target contract, or the account itself), and a rule without policies needs every signer. `External` signers are classified only by their **verifier's wasm hash**, from a pinned list (`scanner/src/verifiers.ts`).
+- A capability is forgeable through a contract if any route to it is. A route through something untraced is unknown. A contract can turn a verdict EXPOSED or UNKNOWN, but **never SAFE on its own**: profiles and the account layout are read from published source, not from a build verified against the deployed wasm. So "the SAC admin is an ML-DSA smart account and the issuer is locked" reads UNKNOWN, with the reason shown, until reproducible-build checks exist.
 
 **Why trust the verdict on chain?** The registry does not trust whoever submits the transaction. It verifies an ML-DSA-65 signature from a registered scanner key, so the attestation itself is post-quantum: a quantum attacker who forges the relayer's Ed25519 key still cannot forge a verdict. The signed message binds the network id, so a testnet verdict cannot be replayed on mainnet, and an older scan can never overwrite a newer one.
 
@@ -56,13 +62,17 @@ Last checked 19 December 2026. "Working" means it was run, not just written.
 
 | Part | State |
 |---|---|
-| Authority analysis (issuer + SAC admin as G-address) | Working: unit tested, and run live on testnet USDC (output below) |
-| ML-DSA-65 signing, shared test vector with the contract | Working: tested in TypeScript and Rust, and verified on chain by the testnet `attest` below |
+| Authority analysis (issuer + SAC admin as G-address) | Working: unit tested, and run live on testnet (outputs below) |
+| ML-DSA-65 signing, shared test vector with the contract | Working: tested in TypeScript and Rust, and verified on chain by the testnet `attest` calls below |
 | Attestation registry contract | Working: 10 tests against the real Soroban host function; deployed on testnet |
-| Reading SAC admin from RPC | Working on testnet: USDC's admin reads as a contract, an undeployed SAC reads as `none`; unit tested |
+| Reading SAC admin from RPC | Working on testnet: a contract admin, a smart-account admin and an undeployed SAC (`none`) all read correctly; unit tested |
 | Submitting attestations (`register`, `attest`) and reading them (`check`) | Working on testnet, end to end: tx hashes below |
-| Rejections on chain (bad signature, replay, other network) | Unit tested only, not yet exercised on testnet |
-| Tracing contract admins (OpenZeppelin smart accounts, ML-DSA verifiers) | Not started: reports UNKNOWN (testnet USDC's SAC admin is a contract, so it shows UNKNOWN rows) |
+| Rejections on chain | Tampered ML-DSA signature and unregistered scanner: rejected live on testnet (in simulation, so there is no failed tx). Replay of an older scan and wrong network: unit tested only |
+| Tracing role-gated admin contracts | Working for Circle `FiatTokenAdmin` (testnet USDC): unit tested and run live. Other admin contracts (e.g. the MGUSD Minter Gateway) have no profile yet and report UNKNOWN |
+| Tracing OpenZeppelin smart accounts | Working: unit tested, and run live on two testnet accounts (ML-DSA signer → UNKNOWN, Ed25519 signer → EXPOSED) |
+| ML-DSA / Ed25519 verifiers | 2 pinned by wasm hash, both seen on testnet: nido ML-DSA-65 verifier, OpenZeppelin ed25519 example. Not found: Bellwether, Starseal, Woxie, Perch |
+| Smart-account policies (thresholds, spending limits) | Not traced: a rule with policies reports UNKNOWN |
+| SAFE through a contract admin | Deliberately never: needs reproducible-build verification of the admin's wasm |
 | Mainnet | Not run |
 | Web page | Not started |
 
@@ -89,14 +99,14 @@ $ stellar contract invoke ... -- latest --scanner_id ef0d…80c7 --subject c884�
 {"recorded_ledger":6333412,"report_hash":"69c713c723f97f02dcb7a714779af24397f64418d444af0a3185f61fb2242782","scanned_ledger":6333410,"verdict":1}
 ```
 
-`1` is EXPOSED. The subject is `sha256("USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5")`. The same call returns `2` (UNKNOWN) for an asset with no attestation, and for this one with `--max_age_ledgers 0`, because the verdict is then too old.
+`1` is EXPOSED. The `latest` output is from the first attestation; USDC has since been re-attested with the traced report (`f2cae794…`, below), which `latest` now returns. The subject is `sha256("USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5")`. The same call returns `2` (UNKNOWN) for an asset with no attestation, and for this one with `--max_age_ledgers 0`, because the verdict is then too old.
 
 ### Sample scan: testnet USDC
 
 ```console
 $ npm run scan -- USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5 --network testnet
 
-USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5  (testnet, ledger 6333410)
+USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5  (testnet, ledger 6339243)
 SAC CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA
 
 Verdict: EXPOSED
@@ -113,15 +123,76 @@ Verdict: EXPOSED
             └ issuer GBBD4…FLA5
             └ low threshold needs weight 1
             └ quantum-vulnerable weight 1 of 1 (GBBD4…FLA5)
-  UNKNOWN   mint              SAC admin is a contract; its authorisation rules are not traced yet
-            └ SAC admin contract CCELI…UWSB
-  UNKNOWN   change_sac_admin  SAC admin is a contract; its authorisation rules are not traced yet
-            └ SAC admin contract CCELI…UWSB
-  UNKNOWN   freeze            SAC admin is a contract; its authorisation rules are not traced yet
-            └ SAC admin contract CCELI…UWSB
+  FORGEABLE mint              Forging the Ed25519 signers alone reaches the med threshold (3 of 5 routes forgeable)
+            └ SAC admin Circle FiatTokenAdmin CCELI…UWSB
+            └ role "admin" → upgrade (replaces the contract code)
+            └ held by GBPC3…OL7C
+            └ med threshold needs weight 1
+            └ quantum-vulnerable weight 1 of 1 (GBPC3…OL7C)
+  FORGEABLE change_sac_admin  Forging the Ed25519 signers alone reaches the med threshold (1 of 1 routes forgeable)
+            └ SAC admin Circle FiatTokenAdmin CCELI…UWSB
+            └ role "admin" → upgrade (replaces the contract code)
+            └ held by GBPC3…OL7C
+            └ med threshold needs weight 1
+            └ quantum-vulnerable weight 1 of 1 (GBPC3…OL7C)
+  FORGEABLE freeze            Forging the Ed25519 signers alone reaches the med threshold (3 of 3 routes forgeable)
+            └ SAC admin Circle FiatTokenAdmin CCELI…UWSB
+            └ role "admin" → upgrade (replaces the contract code)
+            └ held by GBPC3…OL7C
+            └ med threshold needs weight 1
+            └ quantum-vulnerable weight 1 of 1 (GBPC3…OL7C)
 ```
 
-Testnet USDC's issuer is a single Ed25519 key, so it is EXPOSED whatever its SAC admin turns out to be. The SAC admin (`CCELIKMY7RQ3BQERWSOQHLIVYC5E3UHLTLDYIO2NVS5XGFEXYER5UWSB`) is a contract, which the scanner does not trace yet.
+The issuer is a single Ed25519 key. The SAC admin is Circle's `FiatTokenAdmin` contract (`CCELIKMY…UWSB`, wasm `aba81900…`), and its `admin` role, which can upgrade the contract, is held by another single Ed25519 key (`GBPC3…OL7C`). Mint has five routes: three are forgeable (admin, owner, minter_asset_controller), and the two registered minters are contracts that are not traced. Re-attested on chain: [`f2cae794…`](https://stellar.expert/explorer/testnet/tx/f2cae794b1def0e79b0020016a9a0a5eb8e0d55fe9bc009822ffd98c96e7eadb).
+
+### Smart-account admins on testnet
+
+Two assets made for this test. Each issuer handed its SAC admin to an OpenZeppelin smart account (the unmodified multisig example, wasm `f9681a9a…`, already on testnet) and was then locked (master weight 0).
+
+| | WSPQ | WSED |
+|---|---|---|
+| Asset | `WSPQ:GAYDXRPI66XIL3F4MZFBXN3QS62JDSL5NEDDYFGGLABD535XWXJ6WSM5` | `WSED:GB7JCUO3KNGSHSN6S3IAIHU44XNPXXGYQWQ7SLD7HSE35IUXR4ZSZG4P` |
+| SAC admin | smart account `CBFGTQBGOPFN6V7EWZ5D74SMWEPIPA2CWMWCVCB3SZNXMNBVVH4BTRDW`, one Default rule with one ML-DSA-65 signer (verifier `CDV5D…ZQ7G`). The ML-DSA secret key was discarded: nobody can sign | smart account `CCOT3IRVKULBMCNXUIZEFSB34VY6JB4ZOJXPZAM3YD6653T6MMUKXQ6W`, one Default rule delegating to Ed25519 account `GATZR…KCGI` |
+| Deploy account | [`c231d9ea…`](https://stellar.expert/explorer/testnet/tx/c231d9ea710c7935935993ffaa0720bbe47ca1db3786825e570e38fde0e50e50) | [`8ca39704…`](https://stellar.expert/explorer/testnet/tx/8ca39704ccda634008437a939ffaf00be5037f0fa4f784c6741e678136131936) |
+| `set_admin` to the account | [`33c16fe5…`](https://stellar.expert/explorer/testnet/tx/33c16fe5444905551cb107d4fca31812eef0fd89d6f611283c4988bd2a33b40b) | [`b23ae628…`](https://stellar.expert/explorer/testnet/tx/b23ae6284c7a5a5bd59f6a287d76f0c61b85c269b950d0d8824ca8831750c95d) |
+| Lock issuer | [`036509d9…`](https://stellar.expert/explorer/testnet/tx/036509d9f44cbb6043d3bf1015e87b46d20c02b7405b88961e6f639cf598d92e) | [`e99363a8…`](https://stellar.expert/explorer/testnet/tx/e99363a83090208e49ea5010b4c51c3a84d014b4ed0adabee7b71b453fb37ab3) |
+| Verdict | **UNKNOWN**: every rule needs an ML-DSA signer, but a smart account never yields SAFE on its own | **EXPOSED**: mint and change_sac_admin are forgeable |
+| `attest` | [`b99373b8…`](https://stellar.expert/explorer/testnet/tx/b99373b85eede04f54517a626a09c9e2d0cb3e36bb47c772b0fe4304277c74a3) | [`43165b33…`](https://stellar.expert/explorer/testnet/tx/43165b3347d9b6cf680faedca1e734cd6fb3dd863fac210b65e80bb411a654b8) |
+
+```console
+$ npm run scan -- WSPQ:GAYDXRPI66XIL3F4MZFBXN3QS62JDSL5NEDDYFGGLABD535XWXJ6WSM5 --network testnet
+
+WSPQ:GAYDXRPI66XIL3F4MZFBXN3QS62JDSL5NEDDYFGGLABD535XWXJ6WSM5  (testnet, ledger 6339243)
+SAC CANDVWWDUUTHSJNGJPKMYH56KES5ZQVGN3XZT4RRWS4FBEE23VNRH5JK
+
+Verdict: UNKNOWN
+
+  ok        take_over_issuer  issuer is locked at the high threshold: no set of signers can reach it
+            └ issuer GAYDX…WSM5
+            └ high threshold needs weight 1
+            └ quantum-vulnerable weight 0 of 0
+  ok        mint              issuer is locked at the med threshold: no set of signers can reach it
+            └ issuer GAYDX…WSM5
+            └ med threshold needs weight 1
+            └ quantum-vulnerable weight 0 of 0
+  UNKNOWN   mint              Every applicable rule needs a signer Shor cannot forge, but the account code (wasm f9681a9a6fda…) is recognised by storage layout, not a verified build
+            └ smart account CBFGT…TRDW
+            └ 1 applicable rules, all closed:
+            └ rule 0 "pq-admin"
+            └ ML-DSA key via verifier CDV5D…ZQ7G
+  UNKNOWN   change_sac_admin  Every applicable rule needs a signer Shor cannot forge, but the account code (wasm f9681a9a6fda…) is recognised by storage layout, not a verified build
+            └ smart account CBFGT…TRDW
+            └ 1 applicable rules, all closed:
+            └ rule 0 "pq-admin"
+            └ ML-DSA key via verifier CDV5D…ZQ7G
+```
+
+### Rejected on testnet
+
+Both attempts below were rejected by the deployed registry when simulated, and `check` for USDC still returned `1` afterwards:
+
+- `attest` claiming SAFE for USDC with a random 3309-byte signature → `Error(Crypto, InvalidInput): [malformed signature, ML_DSA_65] … failed host function call: verify_sig_ml_dsa_65`
+- `attest` from an unregistered scanner id → `Error(Contract, #1)` (`UnknownScanner`)
 
 ## How to run
 
@@ -168,6 +239,10 @@ contracts/attestation-registry/   Soroban contract (Rust) and the shared test ve
 scanner/src/authority.ts          the analysis: pure functions, start here
 scanner/src/attest.ts             ML-DSA-65 message format and signing
 scanner/src/horizon.ts, sac.ts    reading issuer accounts and SAC admins
+scanner/src/trace.ts              following a contract SAC admin to the keys behind it
+scanner/src/profiles.ts           admin-contract profiles, pinned by wasm hash (Circle FiatTokenAdmin)
+scanner/src/smart_account.ts      reading OpenZeppelin smart-account rules from storage
+scanner/src/verifiers.ts          signature verifier contracts, pinned by wasm hash
 scanner/src/cli.ts                scan / keygen / register / attest
 scanner/scripts/gen-vector.ts     regenerates the vector the Rust tests use
 docs/threat-model.md              what the verdict does and does not claim
@@ -176,7 +251,8 @@ docs/threat-model.md              what the verdict does and does not claim
 ## Limits, stated plainly
 
 - A verdict covers asset authority only. It does not say holders' accounts, validators, bridges or anchors are safe.
-- Hash (`sha256_hash`) and pre-authorised transaction signers are treated as not forgeable by Shor's algorithm.
+- Hash (`sha256_hash`) and pre-authorised transaction signers are treated as not forgeable by Shor's algorithm. secp256r1 (WebAuthn/passkey) signers are treated as forgeable, like Ed25519.
+- Contract admins are traced from published source matched to a wasm hash. That match is not a reproducible build, which is why a contract admin can never make a verdict SAFE.
 - The on-chain ML-DSA host function relies on the RustCrypto `ml-dsa` crate, which has not been independently audited. Nothing here is audited.
 
 ## License
