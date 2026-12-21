@@ -13,6 +13,7 @@ import type {
   Finding,
   Holder,
   Forgeable,
+  Remedy,
   KeyKind,
   Route,
   SacAdmin,
@@ -84,6 +85,11 @@ export function analyseThreshold(
   };
 }
 
+/** Attaches a remedy unless the path is already closed. */
+function withRemedy(f: Finding, remedy: Remedy | undefined): Finding {
+  return f.forgeable === 'no' || !remedy ? f : { ...f, remedy };
+}
+
 function short(key: string): string {
   return key.length > 12 ? `${key.slice(0, 5)}…${key.slice(-4)}` : key;
 }
@@ -132,17 +138,18 @@ function classicFinding(
  *  - Soroban require_auth for a G-address (SAC admin calls): medium
  */
 export function analyseIssuer(issuer: ClassicAccount): Finding[] {
-  const findings: Finding[] = [
-    classicFinding('take_over_issuer', 'issuer', issuer, 'high'),
-    classicFinding('mint', 'issuer', issuer, 'med'),
+  const caps: [Capability, ThresholdLevel][] = [
+    ['take_over_issuer', 'high'],
+    ['mint', 'med'],
   ];
-  if (issuer.flags.authRevocable) {
-    findings.push(classicFinding('freeze', 'issuer', issuer, 'low'));
-  }
-  if (issuer.flags.authClawbackEnabled) {
-    findings.push(classicFinding('clawback', 'issuer', issuer, 'med'));
-  }
-  return findings;
+  if (issuer.flags.authRevocable) caps.push(['freeze', 'low']);
+  if (issuer.flags.authClawbackEnabled) caps.push(['clawback', 'med']);
+  const lock: Remedy = {
+    kind: 'lock_issuer',
+    issuer: issuer.id,
+    signers: issuer.signers.filter((s) => s.weight > 0).map((s) => s.key),
+  };
+  return caps.map(([c, level]) => withRemedy(classicFinding(c, 'issuer', issuer, level), lock));
 }
 
 export function analyseSacAdmin(admin: SacAdmin, issuer: ClassicAccount, sacId = ''): Finding[] {
@@ -163,10 +170,12 @@ export function analyseSacAdmin(admin: SacAdmin, issuer: ClassicAccount, sacId =
           path: [`SAC admin ${short(admin.id)}`],
           forgeable: 'unknown' as const,
           reason: 'SAC admin is a G-address we could not load',
+          remedy: { kind: 'rescan', reason: `could not load ${admin.id}` },
         }));
       }
       const label = admin.id === issuer.id ? 'SAC admin = issuer' : 'SAC admin account';
-      return caps.map((c) => classicFinding(c, label, account, 'med'));
+      const move: Remedy = { kind: 'move_sac_admin', sacId, from: admin.id, isIssuer: admin.id === issuer.id };
+      return caps.map((c) => withRemedy(classicFinding(c, label, account, 'med'), move));
     }
     case 'contract':
       return caps.map((capability) => ({
@@ -174,6 +183,7 @@ export function analyseSacAdmin(admin: SacAdmin, issuer: ClassicAccount, sacId =
         path: [`SAC admin contract ${short(admin.id)}`],
         forgeable: 'unknown' as const,
         reason: admin.reason ?? 'SAC admin is a contract; its authorisation rules are not traced yet',
+        remedy: { kind: 'trace_contract', contract: admin.id, reason: admin.reason ?? 'not traced' },
       }));
     case 'managed':
       return caps.map((capability) => managedFinding(admin, capability));
@@ -187,6 +197,7 @@ export function analyseSacAdmin(admin: SacAdmin, issuer: ClassicAccount, sacId =
         path: ['SAC admin'],
         forgeable: 'unknown' as const,
         reason: `Could not read the SAC admin: ${admin.reason}`,
+        remedy: { kind: 'rescan', reason: admin.reason },
       }));
   }
 }
@@ -198,6 +209,7 @@ function holderFinding(capability: Capability, holder: Holder, target: string, d
       path: [`held by contract ${short(holder.id)}`],
       forgeable: 'unknown',
       reason: holder.reason ?? 'a role is held by a contract whose rules are not traced',
+      remedy: { kind: 'trace_contract', contract: holder.id, reason: holder.reason ?? 'not traced' },
     };
   }
   if (holder.kind === 'smart_account') {
@@ -212,6 +224,7 @@ function holderFinding(capability: Capability, holder: Holder, target: string, d
       path: [`held by ${short(holder.id)}`],
       forgeable: 'unknown',
       reason: 'a role is held by a G-address we could not load',
+      remedy: { kind: 'rescan', reason: `could not load ${holder.id}` },
     };
   }
   // Soroban require_auth on a G-address checks the medium threshold.
@@ -232,12 +245,13 @@ export function routeFinding(route: Route, target = ''): Finding {
   const closed = per.find((f) => f.forgeable === 'no');
   if (closed) return { capability, path, forgeable: 'no', reason: closed.reason };
   const open = per.find((f) => f.forgeable === 'unknown');
-  if (open) return { capability, path, forgeable: 'unknown', reason: open.reason };
+  if (open) return withRemedy({ capability, path, forgeable: 'unknown', reason: open.reason }, open.remedy);
   return {
     capability,
     path,
     forgeable: 'yes',
     reason: per.length === 1 ? per[0]!.reason : `Forging Ed25519 signers alone satisfies all ${per.length} required roles`,
+    ...(per.length === 1 && per[0]!.remedy ? { remedy: per[0]!.remedy } : {}),
   };
 }
 
@@ -249,23 +263,34 @@ export function routeFinding(route: Route, target = ''): Finding {
  */
 function managedFinding(admin: Extract<SacAdmin, { kind: 'managed' }>, capability: Capability): Finding {
   const head = `SAC admin ${admin.profile} ${short(admin.id)}`;
-  const per = admin.routes.filter((r) => r.capability === capability).map((r) => routeFinding(r, admin.id));
+  const routes = admin.routes.filter((r) => r.capability === capability);
+  const per = routes.map((r) => routeFinding(r, admin.id));
   const yes = per.filter((f) => f.forgeable === 'yes');
   const worst = yes[0] ?? per.find((f) => f.forgeable === 'unknown');
   if (worst) {
     const count = worst.forgeable === 'yes' ? `${yes.length} of ${per.length}` : `1 of ${per.length}`;
-    return {
-      capability,
-      path: [head, ...worst.path],
-      forgeable: worst.forgeable,
-      reason: `${worst.reason} (${count} routes ${worst.forgeable === 'yes' ? 'forgeable' : 'unresolved'})`,
-    };
+    // A holder's own remedy (a smart-account rule, an untraced contract) is
+    // more specific; otherwise move every open role with the contract's calls.
+    const open = routes.filter((_, i) => per[i]!.forgeable === worst.forgeable);
+    const steps = open.flatMap((r) => (r.rotate ? [{ via: r.via, step: r.rotate }] : []));
+    const remedy: Remedy | undefined =
+      worst.remedy ?? (steps.length > 0 ? { kind: 'rotate_roles', contract: admin.id, profile: admin.profile, routes: steps } : undefined);
+    return withRemedy(
+      {
+        capability,
+        path: [head, ...worst.path],
+        forgeable: worst.forgeable,
+        reason: `${worst.reason} (${count} routes ${worst.forgeable === 'yes' ? 'forgeable' : 'unresolved'})`,
+      },
+      remedy,
+    );
   }
   return {
     capability,
     path: [head, `${per.length} routes, all closed`],
     forgeable: 'unknown',
     reason: `Every route is closed per ${admin.source}, but that role map is not tied to a verified build of the deployed wasm`,
+    remedy: { kind: 'verify_build', contract: admin.id },
   };
 }
 
@@ -305,7 +330,7 @@ export function ruleApplies(rule: ContextRule, smart: SmartAccount, target: stri
 }
 
 /** One context rule. Without policies every signer must sign (OZ do_check_auth). */
-export function ruleFinding(capability: Capability, rule: ContextRule, target: string, depth = 0): Finding {
+export function ruleFinding(capability: Capability, rule: ContextRule, target: string, depth = 0, account = ''): Finding {
   const label = `rule ${rule.id} "${rule.name}"`;
   if (rule.policies.length > 0) {
     return {
@@ -313,18 +338,22 @@ export function ruleFinding(capability: Capability, rule: ContextRule, target: s
       path: [label, `${rule.policies.length} policies: ${rule.policies.map(short).join(', ')}`],
       forgeable: 'unknown',
       reason: 'a context rule with policies, which are not traced',
+      remedy: { kind: 'review_policies', account, rule: rule.id, policies: rule.policies },
     };
   }
+  const replace: Remedy = { kind: 'replace_rule_signers', account, rule: rule.id, ruleName: rule.name };
   if (rule.signers.length === 0) {
-    return { capability, path: [label, 'no signers, no policies'], forgeable: 'yes', reason: 'a context rule that needs no signature' };
+    return { capability, path: [label, 'no signers, no policies'], forgeable: 'yes', reason: 'a context rule that needs no signature', remedy: replace };
   }
   const per = rule.signers.map((sg) => signerFinding(capability, sg, target, depth));
   const path = [label, ...per.flatMap((f) => f.path)];
   const closed = per.find((f) => f.forgeable === 'no');
   if (closed) return { capability, path, forgeable: 'no', reason: `${label} also needs ${closed.reason}` };
   const open = per.find((f) => f.forgeable === 'unknown');
-  if (open) return { capability, path, forgeable: 'unknown', reason: `${label} depends on ${open.reason}` };
-  return { capability, path, forgeable: 'yes', reason: `every signer of ${label} is quantum-vulnerable` };
+  // An unpinned verifier's signer is replaced like a forgeable one; a nested
+  // untraced holder keeps its own remedy.
+  if (open) return { capability, path, forgeable: 'unknown', reason: `${label} depends on ${open.reason}`, remedy: open.remedy ?? replace };
+  return { capability, path, forgeable: 'yes', reason: `every signer of ${label} is quantum-vulnerable`, remedy: replace };
 }
 
 /**
@@ -336,7 +365,7 @@ export function ruleFinding(capability: Capability, rule: ContextRule, target: s
 export function smartAccountFinding(capability: Capability, smart: SmartAccount, target: string, depth = 0): Finding {
   const head = `smart account ${short(smart.id)}`;
   const rules = smart.rules.filter((r) => ruleApplies(r, smart, target));
-  const per = rules.map((r) => ruleFinding(capability, r, target, depth));
+  const per = rules.map((r) => ruleFinding(capability, r, target, depth, smart.id));
   const worst = per.find((f) => f.forgeable === 'yes') ?? per.find((f) => f.forgeable === 'unknown');
   if (worst) {
     const n = per.filter((f) => f.forgeable === worst.forgeable).length;
@@ -345,6 +374,7 @@ export function smartAccountFinding(capability: Capability, smart: SmartAccount,
       path: [head, ...worst.path],
       forgeable: worst.forgeable,
       reason: `Smart account: ${worst.reason} (${n} of ${per.length} applicable rules)`,
+      ...(worst.remedy ? { remedy: worst.remedy } : {}),
     };
   }
   return {
@@ -353,6 +383,7 @@ export function smartAccountFinding(capability: Capability, smart: SmartAccount,
     forgeable: 'unknown',
     reason: 'Every applicable rule needs a signer Shor cannot forge, but the account code (wasm ' +
       `${smart.wasmHash.slice(0, 12)}…) is recognised by storage layout, not a verified build`,
+    remedy: { kind: 'verify_build', contract: smart.id, wasmHash: smart.wasmHash },
   };
 }
 

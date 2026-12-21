@@ -217,3 +217,79 @@ describe('signerKind', () => {
     expect(signerKind('something_new')).toBe('contract');
   });
 });
+
+// ---- remedies: what would close each open path ------------------------------
+
+describe('remedies', () => {
+  const edHolder = (id: string): Holder => ({ kind: 'account', id, account: issuer({ id, signers: [{ key: id, kind: 'ed25519', weight: 1 }] }) });
+  const lockedH = (id: string): Holder => ({ kind: 'account', id, account: locked({ id }) });
+
+  it('an open issuer path says lock the issuer, listing its live signers; a locked one has no remedy', () => {
+    const open = analyseAsset(issuer({ signers: [{ key: ISSUER, kind: 'ed25519', weight: 1 }, { key: 'GOTHER', kind: 'ed25519', weight: 0 }] }), { kind: 'none' });
+    expect(open.findings.every((f) => f.remedy?.kind === 'lock_issuer')).toBe(true);
+    expect(open.findings[0]!.remedy).toEqual({ kind: 'lock_issuer', issuer: ISSUER, signers: [ISSUER] });
+    expect(analyseAsset(locked(), { kind: 'none' }).findings.every((f) => f.remedy === undefined)).toBe(true);
+  });
+
+  it('a G-address SAC admin says move the SAC admin, and knows when it is the issuer', () => {
+    const r = analyseAsset(issuer(), { kind: 'account', id: ISSUER }, SAC);
+    const sac = r.findings.filter((f) => f.path[0]?.startsWith('SAC admin'));
+    expect(sac.length).toBeGreaterThan(0);
+    expect(sac.every((f) => f.remedy?.kind === 'move_sac_admin' && f.remedy.isIssuer && f.remedy.sacId === SAC)).toBe(true);
+  });
+
+  it('a profiled contract lists the rotation call of every open route, and verify_build when all are closed', () => {
+    const routes: Route[] = [
+      { capability: 'mint', via: 'role a', holders: [edHolder('GA')], rotate: 'rotate a' },
+      { capability: 'mint', via: 'role b', holders: [edHolder('GB')], rotate: 'rotate b' },
+      { capability: 'mint', via: 'role c', holders: [lockedH('GC')], rotate: 'rotate c' },
+    ];
+    const admin: SacAdmin = { kind: 'managed', id: 'CMANAGER', profile: 'Test', source: 'test', routes };
+    const mint = analyseAsset(locked(), admin).findings.find((f) => f.capability === 'mint' && f.forgeable === 'yes')!;
+    expect(mint.remedy).toEqual({
+      kind: 'rotate_roles',
+      contract: 'CMANAGER',
+      profile: 'Test',
+      routes: [
+        { via: 'role a', step: 'rotate a' },
+        { via: 'role b', step: 'rotate b' },
+      ],
+    });
+    const closed: SacAdmin = { ...admin, routes: [routes[2]!] };
+    const f = analyseAsset(locked(), closed).findings.filter((x) => x.capability === 'mint').at(-1)!;
+    expect(f.remedy).toEqual({ kind: 'verify_build', contract: 'CMANAGER' });
+  });
+
+  it('a route held by an untraced contract asks for tracing, not rotation', () => {
+    const admin: SacAdmin = {
+      kind: 'managed',
+      id: 'CMANAGER',
+      profile: 'Test',
+      source: 'test',
+      routes: [{ capability: 'mint', via: 'role a', holders: [{ kind: 'contract', id: 'CROLE', reason: 'no profile' }], rotate: 'rotate a' }],
+    };
+    const f = analyseAsset(locked(), admin).findings.filter((x) => x.capability === 'mint').at(-1)!;
+    expect(f.remedy).toEqual({ kind: 'trace_contract', contract: 'CROLE', reason: 'no profile' });
+  });
+
+  it('a smart account names the rule to fix, the policies to review, or the build to verify', () => {
+    const find = (smart: SmartAccount) =>
+      analyseAsset(lockedIssuer(), { kind: 'smart_account', id: ACCOUNT, smart }, SAC).findings.filter((f) => f.capability === 'mint').at(-1)!;
+    expect(find(account([rule({ id: 3, name: 'ops', signers: [edExternal] })])).remedy).toEqual({
+      kind: 'replace_rule_signers',
+      account: ACCOUNT,
+      rule: 3,
+      ruleName: 'ops',
+    });
+    expect(find(account([rule({ id: 1, signers: [unpinned] })])).remedy?.kind).toBe('replace_rule_signers');
+    expect(find(account([rule({ id: 2, policies: [OTHER] })])).remedy).toEqual({ kind: 'review_policies', account: ACCOUNT, rule: 2, policies: [OTHER] });
+    expect(find(account([rule()])).remedy).toEqual({ kind: 'verify_build', contract: ACCOUNT, wasmHash: 'f9'.repeat(32) });
+  });
+
+  it('untraced and unreadable SAC admins ask for tracing and a rescan', () => {
+    const t = analyseAsset(locked(), { kind: 'contract', id: 'CX', reason: 'no profile' }).findings.at(-1)!;
+    expect(t.remedy).toEqual({ kind: 'trace_contract', contract: 'CX', reason: 'no profile' });
+    const u = analyseAsset(locked(), { kind: 'unreadable', reason: 'rpc down' }).findings.at(-1)!;
+    expect(u.remedy).toEqual({ kind: 'rescan', reason: 'rpc down' });
+  });
+});

@@ -100,6 +100,8 @@ export interface Route {
   /** How, e.g. 'role "admin" → upgrade (replaces the contract code)'. */
   via: string;
   holders: Holder[];
+  /** The contract call that moves this route's role to another holder, from the profile's source. */
+  rotate?: string;
 }
 
 /**
@@ -131,7 +133,31 @@ export interface Finding {
   path: string[];
   forgeable: Forgeable;
   reason: string;
+  /** What would close this path. Set only when it is not already closed. */
+  remedy?: Remedy;
 }
+
+/**
+ * A structured fix for one finding; src/migrate.ts turns it into exact steps.
+ * Keys are full addresses, never shortened.
+ */
+export type Remedy =
+  /** Remove every signer from a classic issuer so nothing can sign for it. */
+  | { kind: 'lock_issuer'; issuer: string; signers: string[] }
+  /** Point the SAC at a post-quantum admin with `set_admin`, signed by the current admin. */
+  | { kind: 'move_sac_admin'; sacId: string; from: string; isIssuer: boolean }
+  /** Move each open role in a profiled admin contract, using the contract's own functions. */
+  | { kind: 'rotate_roles'; contract: string; profile: string; routes: { via: string; step: string }[] }
+  /** Replace the quantum-vulnerable signers of one smart-account context rule. */
+  | { kind: 'replace_rule_signers'; account: string; rule: number; ruleName: string }
+  /** The scanner does not evaluate this rule's policies. */
+  | { kind: 'review_policies'; account: string; rule: number; policies: string[] }
+  /** An admin or role holder contract the scanner cannot trace. */
+  | { kind: 'trace_contract'; contract: string; reason: string }
+  /** Every key is post-quantum; only a verified build of the code is missing. */
+  | { kind: 'verify_build'; contract: string; wasmHash?: string }
+  /** The authority could not be read; scan again. */
+  | { kind: 'rescan'; reason: string };
 
 export type Verdict = 'SAFE' | 'EXPOSED' | 'UNKNOWN';
 

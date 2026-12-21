@@ -98,6 +98,21 @@ const FIAT_TOKEN_ADMIN_ROLES = new Set(['admin', 'pauser', 'blocklister', 'minte
  *  - `configure_minter` and `swap_mint` are `#[when_not_paused]`.
  * Owner, blocklister, controller and minters act on `MintAsset` only.
  */
+/**
+ * How each FiatTokenAdmin role is handed to a new holder, from the same
+ * source: admin and owner use two-step transfers; the owner sets the other
+ * roles (simple_role::set_role, owner-gated); the controller removes minters.
+ */
+const ROTATE = {
+  admin: 'the admin calls transfer_admin(new_admin, expires_in_ledgers), then the new admin calls accept_admin()',
+  pendingAdmin: 'the admin calls transfer_admin again with the post-quantum account, replacing the pending admin before it accepts',
+  owner: 'the owner calls transfer_ownership(new_owner, expires_in_ledgers), then the new owner calls accept_ownership()',
+  pendingOwner: 'the owner calls transfer_ownership again with the post-quantum account, replacing the pending owner before it accepts',
+  blocklister: 'the owner calls update_blocklister(new_blocklister)',
+  controller: 'the owner calls update_minter_asset_controller(new_controller)',
+  minter: (m: string) => `the minter_asset_controller calls remove_minter(${m}), then configure_minter for a post-quantum minter if one is still needed`,
+};
+
 export const fiatTokenAdmin: AdminProfile = {
   name: 'Circle FiatTokenAdmin',
   source: 'circlefin/stablecoin-xlm@51816c7 soroban/contracts/fiat-token-admin',
@@ -136,8 +151,8 @@ export const fiatTokenAdmin: AdminProfile = {
     if (!admin || !owner || !mintAsset) return { mismatch: 'admin, owner or mint asset missing from storage' };
 
     const routes: Route[] = [];
-    const add = (caps: Capability[], via: string, holders: Holder[]) => {
-      for (const capability of caps) routes.push({ capability, via, holders });
+    const add = (caps: Capability[], via: string, holders: Holder[], rotate: string) => {
+      for (const capability of caps) routes.push({ capability, via, holders, rotate });
     };
     const extra = (name: string) => {
       const v = state.extra[name];
@@ -145,9 +160,9 @@ export const fiatTokenAdmin: AdminProfile = {
     };
 
     // The admin role reaches everything through upgrade, whatever MintAsset is.
-    add(ALL_SAC_CAPS, 'role "admin" → upgrade (replaces the contract code)', [holderOf(admin)]);
+    add(ALL_SAC_CAPS, 'role "admin" → upgrade (replaces the contract code)', [holderOf(admin)], ROTATE.admin);
     const pendingAdmin = extra('pendingAdmin');
-    if (pendingAdmin) add(ALL_SAC_CAPS, 'pending admin → accept_admin → upgrade', [holderOf(pendingAdmin)]);
+    if (pendingAdmin) add(ALL_SAC_CAPS, 'pending admin → accept_admin → upgrade', [holderOf(pendingAdmin)], ROTATE.pendingAdmin);
 
     // The other roles only act on MintAsset. If that is not the SAC being
     // scanned, they cannot touch it.
@@ -163,27 +178,27 @@ export const fiatTokenAdmin: AdminProfile = {
     const ownerHolders = [owner, extra('pendingOwner')].filter((o): o is string => o !== undefined);
     for (const o of ownerHolders) {
       const who = o === owner ? 'owner' : 'pending owner → accept_ownership →';
-      add(['freeze'], `${who} appoint blocklister → blocklist`, [holderOf(o)]);
+      add(['freeze'], `${who} appoint blocklister → blocklist`, [holderOf(o)], o === owner ? ROTATE.owner : ROTATE.pendingOwner);
       // The owner can also appoint the pauser, so being paused does not stop it.
-      add(['mint'], `${who} appoint minter_asset_controller → configure_minter`, [holderOf(o)]);
+      add(['mint'], `${who} appoint minter_asset_controller → configure_minter`, [holderOf(o)], o === owner ? ROTATE.owner : ROTATE.pendingOwner);
     }
 
     const blocklister = roles.get('blocklister');
-    if (blocklister) add(['freeze'], 'role "blocklister" → blocklist (set_authorized false)', [holderOf(blocklister)]);
+    if (blocklister) add(['freeze'], 'role "blocklister" → blocklist (set_authorized false)', [holderOf(blocklister)], ROTATE.blocklister);
 
     const controller = roles.get('minter_asset_controller');
     if (controller && mintOpen) {
       add(['mint'], `role "minter_asset_controller" → configure_minter (any minter, any allow asset)${pausedNote}`, [
         holderOf(controller),
         ...unpause,
-      ]);
+      ], ROTATE.controller);
     }
     if (mintOpen) {
       for (const m of minters) {
         add(['mint'], `minter → swap_mint, burning its allow asset ${m.allowAsset} 1:1${pausedNote}`, [
           holderOf(m.minter),
           ...unpause,
-        ]);
+        ], ROTATE.minter(m.minter));
       }
     }
     return routes;
@@ -244,28 +259,39 @@ export const mgusdMinterGateway: AdminProfile = {
     if (!admin || !sacToken) return { mismatch: 'Admin or SacToken missing from storage' };
 
     const routes: Route[] = [];
-    const add = (caps: Capability[], via: string, holders: Holder[]) => {
-      for (const capability of caps) routes.push({ capability, via, holders });
+    const add = (caps: Capability[], via: string, holders: Holder[], rotate: string) => {
+      for (const capability of caps) routes.push({ capability, via, holders, rotate });
     };
-    add(ALL_SAC_CAPS, 'Admin → upgrade (replaces the contract code)', [holderOf(admin)]);
+    // Every role is set by the Admin (require_admin); set_admin is one step, with no accept.
+    const ROTATE_ADMIN = 'the Admin calls set_admin(new_admin): one step, no acceptance, so check the address first';
+    add(ALL_SAC_CAPS, 'Admin → upgrade (replaces the contract code)', [holderOf(admin)], ROTATE_ADMIN);
     if (sacToken !== state.sacId) return routes;
-    add(['change_sac_admin'], 'Admin → transfer_sac_admin', [holderOf(admin)]);
+    add(['change_sac_admin'], 'Admin → transfer_sac_admin', [holderOf(admin)], ROTATE_ADMIN);
 
     // Pause-gated routes: while paused, any one pauser must also sign.
-    const gated = (caps: Capability[], via: string, holder: string) => {
-      if (!paused) return add(caps, via, [holderOf(holder)]);
-      for (const p of pausers) add(caps, `${via} (paused: pauser unpauses)`, [holderOf(holder), holderOf(p)]);
+    const gated = (caps: Capability[], via: string, holder: string, rotate: string) => {
+      if (!paused) return add(caps, via, [holderOf(holder)], rotate);
+      for (const p of pausers) add(caps, `${via} (paused: pauser unpauses)`, [holderOf(holder), holderOf(p)], rotate);
     };
     const minter = single.get('Minter');
     if (minter) {
-      gated(['mint'], 'Minter → mint', minter);
-      gated(['clawback'], 'Minter → burn (SAC clawback)', minter);
+      gated(['mint'], 'Minter → mint', minter, 'the Admin calls set_minter(new_minter)');
+      gated(['clawback'], 'Minter → burn (SAC clawback)', minter, 'the Admin calls set_minter(new_minter)');
     }
     const yrm = single.get('YieldRecipientManager');
-    if (yrm) gated(['mint'], 'YieldRecipientManager → set_yield_recipient + claim_yield (mints accrued yield only)', yrm);
+    if (yrm) {
+      gated(['mint'], 'YieldRecipientManager → set_yield_recipient + claim_yield (mints accrued yield only)', yrm,
+        'the Admin calls set_yield_recipient_manager(new_manager)');
+    }
     const ftm = single.get('ForcedTransferManager');
-    if (ftm) add(['clawback'], 'ForcedTransferManager → force_transfer (clawback + re-mint to any address)', [holderOf(ftm)]);
-    for (const b of blockOps) add(['freeze'], 'BlockOperator → block_user (set_authorized false)', [holderOf(b)]);
+    if (ftm) {
+      add(['clawback'], 'ForcedTransferManager → force_transfer (clawback + re-mint to any address)', [holderOf(ftm)],
+        'the Admin calls set_forced_transfer_manager(new_manager)');
+    }
+    for (const b of blockOps) {
+      add(['freeze'], 'BlockOperator → block_user (set_authorized false)', [holderOf(b)],
+        `the Admin calls remove_block_operator(${b}), then add_block_operator for a post-quantum operator if one is still needed`);
+    }
     return routes;
   },
 };
