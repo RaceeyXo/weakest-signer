@@ -75,7 +75,7 @@ Last checked 19 December 2026. "Working" means it was run, not just written.
 | SAFE through a contract admin | Deliberately never: needs reproducible-build verification of the admin's wasm |
 | Batch mode (`scan-many`) | Working: 15 testnet assets scanned, reports and table in [`results/testnet/`](results/testnet/README.md) |
 | Mainnet | Not run: this sandbox cannot reach a mainnet Horizon or RPC |
-| Web page (`web/`) | Working locally: built, and checked in headless Chromium against live testnet (USDC, TMGUSD, WSPQ, ARST, a malformed subject, a missing issuer). Not hosted anywhere yet |
+| Web page (`web/`) | Working locally: built, and checked in headless Chromium against live testnet (USDC, TMGUSD, WSPQ, ARST, a malformed subject, a missing issuer). `.github/workflows/pages.yml` deploys it to GitHub Pages on every push to main; not live until Pages is enabled for the repo |
 | Migration hints | Working: every open or untraced finding carries a structured remedy, turned into an ordered plan with stellar-cli commands and role calls named from the admin contracts' sources. Printed by `scan`, shown on the page, stored in the JSON reports; unit tested. The steps themselves have not been executed against any asset |
 | Reading attestations without a key | Working: the page and `src/registry.ts` read `Latest(scanner, subject)` straight from ledger storage and apply the same rule as `check`; unit tested and read live (USDC → EXPOSED, WSPQ → UNKNOWN, AQUA → none) |
 
@@ -234,6 +234,8 @@ For every path that is open or untraced, the scan says what would close it, in a
 cd scanner && npm ci && cd ../web && npm ci   # the page reuses scanner/node_modules
 npm run dev                                   # or: npm run build → web/dist, any static host
 ```
+
+Hosting: `.github/workflows/pages.yml` builds `web/` and publishes it to GitHub Pages (expected at `https://raceeyxo.github.io/weakest-signer/` once Pages is enabled with source "GitHub Actions").
 
 ## How to run
 
