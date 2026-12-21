@@ -153,6 +153,15 @@ export interface Report {
   network: string;
   scannedLedger: number;
   sacContractId: string;
+  /** Who holds the SAC admin role, as traced. */
+  sacAdmin: SacAdminSummary;
   verdict: Verdict;
   findings: Finding[];
+}
+
+export interface SacAdminSummary {
+  kind: SacAdmin['kind'];
+  id?: string;
+  /** Profile name for `managed`, wasm hash for `smart_account`, reason for `contract` / `unreadable`. */
+  detail?: string;
 }

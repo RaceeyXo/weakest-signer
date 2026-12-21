@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
+import { parseAssetList, renderTable, reportFileName, type BatchRow } from './batch.js';
 import { keyFromSeed, newScannerKey, scannerId, signAttestation } from './attest.js';
 import { network } from './network.js';
 import { networkId, reportHash, subjectHash, toHex } from './report.js';
@@ -51,6 +52,35 @@ async function main(argv: string[]): Promise<void> {
       else print(report);
       return;
     }
+    case 'scan-many': {
+      const file = args[0];
+      if (!file) throw new Error('Usage: weakest-signer scan-many assets.txt [--network testnet|mainnet] [--out DIR]');
+      const assets = parseAssetList(readFileSync(file, 'utf8'));
+      const out = flag(args, 'out') ?? join('results', net.name);
+      mkdirSync(out, { recursive: true });
+      const rows: BatchRow[] = [];
+      for (const asset of assets) {
+        try {
+          const report = await scanAsset(parseSubject(asset.subject), net);
+          writeFileSync(join(out, reportFileName(asset.subject)), JSON.stringify(report, null, 2) + '\n');
+          rows.push({ asset, report });
+          console.error(`${report.verdict.padEnd(8)} ${asset.subject}`);
+        } catch (err) {
+          // A failed scan is reported as such, never as a verdict.
+          const error = err instanceof Error ? err.message : String(err);
+          rows.push({ asset, error });
+          console.error(`ERROR    ${asset.subject}: ${error}`);
+        }
+      }
+      const table = renderTable(rows);
+      writeFileSync(
+        join(out, 'README.md'),
+        `# Weakest Signer scan: ${net.name}\n\nScanned ${new Date().toISOString().slice(0, 10)} from \`${file}\`. ` +
+          `One JSON report per asset in this folder.\n\n${table}`,
+      );
+      console.log(table);
+      return;
+    }
     case 'keygen': {
       if (existsSync(KEY_PATH)) throw new Error(`${KEY_PATH} already exists; refusing to overwrite`);
       const key = newScannerKey();
@@ -93,6 +123,7 @@ async function main(argv: string[]): Promise<void> {
       console.log(`weakest-signer: find the keys a quantum computer could forge to control a Stellar asset
 
   scan     CODE:ISSUER [--network testnet|mainnet] [--json]
+  scan-many FILE       scan every CODE:ISSUER in FILE; JSON reports + README table in results/<network>/
   keygen   create an ML-DSA-65 scanner key at ${KEY_PATH}
   register put the scanner public key in the registry   (needs RELAYER_SECRET, REGISTRY_ID)
   attest   CODE:ISSUER  scan, sign with ML-DSA, record on chain (needs RELAYER_SECRET, REGISTRY_ID)`);

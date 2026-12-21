@@ -4,7 +4,7 @@ import type { NetworkConfig } from './network.js';
 import { rpc } from '@stellar/stellar-sdk';
 import { readSacAdmin, sacContractId } from './sac.js';
 import { traceContractAdmin } from './trace.js';
-import type { AssetSubject, ClassicAccount, Holder, Report, SacAdmin } from './types.js';
+import type { AssetSubject, ClassicAccount, Holder, Report, SacAdmin, SacAdminSummary } from './types.js';
 
 export function parseSubject(input: string): AssetSubject {
   const [code, issuer] = input.split(':');
@@ -32,6 +32,7 @@ export async function scanAsset(subject: AssetSubject, net: NetworkConfig): Prom
     network: net.name,
     scannedLedger: ledger,
     sacContractId: sacId,
+    sacAdmin: summariseAdmin(sacAdmin),
     verdict,
     findings,
   };
@@ -61,4 +62,21 @@ async function loadHolders(horizonUrl: string, issuer: ClassicAccount, admin: Sa
   if (admin.kind === 'account') admin.account = await load(admin.id);
   else if (admin.kind === 'smart_account') await visit({ kind: 'smart_account', id: admin.id, smart: admin.smart });
   else if (admin.kind === 'managed') await Promise.all(admin.routes.flatMap((r) => r.holders.map(visit)));
+}
+
+export function summariseAdmin(a: SacAdmin): SacAdminSummary {
+  switch (a.kind) {
+    case 'none':
+      return { kind: 'none' };
+    case 'account':
+      return { kind: 'account', id: a.id };
+    case 'contract':
+      return { kind: 'contract', id: a.id, ...(a.reason ? { detail: a.reason } : {}) };
+    case 'managed':
+      return { kind: 'managed', id: a.id, detail: a.profile };
+    case 'smart_account':
+      return { kind: 'smart_account', id: a.id, detail: `wasm ${a.smart.wasmHash}` };
+    case 'unreadable':
+      return { kind: 'unreadable', detail: a.reason };
+  }
 }
