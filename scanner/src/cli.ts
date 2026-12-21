@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { parseAssetList, renderTable, reportFileName, type BatchRow } from './batch.js';
 import { keyFromSeed, newScannerKey, scannerId, signAttestation } from './attest.js';
+import { migrationPlan, renderPlan } from './migrate.js';
 import { network } from './network.js';
 import { networkId, reportHash, subjectHash, toHex } from './report.js';
 import { parseSubject, scanAsset } from './scan.js';
@@ -36,6 +37,8 @@ function print(report: Report): void {
     console.log(`  ${mark} ${f.capability.padEnd(17)} ${f.reason}`);
     for (const step of f.path) console.log(`            └ ${step}`);
   }
+  console.log('\nMigration plan (review before signing anything; PQ_ACCOUNT = your post-quantum smart account):\n');
+  console.log(renderPlan(migrationPlan(report)));
   console.log();
 }
 
