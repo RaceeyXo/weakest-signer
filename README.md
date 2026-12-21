@@ -68,12 +68,13 @@ Last checked 19 December 2026. "Working" means it was run, not just written.
 | Reading SAC admin from RPC | Working on testnet: a contract admin, a smart-account admin and an undeployed SAC (`none`) all read correctly; unit tested |
 | Submitting attestations (`register`, `attest`) and reading them (`check`) | Working on testnet, end to end: tx hashes below |
 | Rejections on chain | Tampered ML-DSA signature and unregistered scanner: rejected live on testnet (in simulation, so there is no failed tx). Replay of an older scan and wrong network: unit tested only |
-| Tracing role-gated admin contracts | Working for Circle `FiatTokenAdmin` (testnet USDC): unit tested and run live. Other admin contracts (e.g. the MGUSD Minter Gateway) have no profile yet and report UNKNOWN |
+| Tracing role-gated admin contracts | Working for Circle `FiatTokenAdmin` (testnet USDC and EURC) and the M0 MGUSD Minter Gateway (testnet TMGUSD): unit tested and run live. Any other admin contract (e.g. USDT0, testnet PYUSD's admin) reports its findings as UNKNOWN with the wasm hash |
 | Tracing OpenZeppelin smart accounts | Working: unit tested, and run live on two testnet accounts (ML-DSA signer → UNKNOWN, Ed25519 signer → EXPOSED) |
 | ML-DSA / Ed25519 verifiers | 2 pinned by wasm hash, both seen on testnet: nido ML-DSA-65 verifier, OpenZeppelin ed25519 example. Not found: Bellwether, Starseal, Woxie, Perch |
 | Smart-account policies (thresholds, spending limits) | Not traced: a rule with policies reports UNKNOWN |
 | SAFE through a contract admin | Deliberately never: needs reproducible-build verification of the admin's wasm |
-| Mainnet | Not run |
+| Batch mode (`scan-many`) | Working: 15 testnet assets scanned, reports and table in [`results/testnet/`](results/testnet/README.md) |
+| Mainnet | Not run: this sandbox cannot reach a mainnet Horizon or RPC |
 | Web page | Not started |
 
 ## Testnet deployment
@@ -105,6 +106,7 @@ $ stellar contract invoke ... -- latest --scanner_id ef0d…80c7 --subject c884�
 
 ```console
 $ npm run scan -- USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5 --network testnet
+npm run cli -- scan-many ../assets/testnet.txt --network testnet   # writes ../results/testnet unless --out is given
 
 USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5  (testnet, ledger 6339243)
 SAC CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA
@@ -194,6 +196,17 @@ Both attempts below were rejected by the deployed registry when simulated, and `
 - `attest` claiming SAFE for USDC with a random 3309-byte signature → `Error(Crypto, InvalidInput): [malformed signature, ML_DSA_65] … failed host function call: verify_sig_ml_dsa_65`
 - `attest` from an unregistered scanner id → `Error(Contract, #1)` (`UnknownScanner`)
 
+## Batch scan of testnet (21 Dec 2026)
+
+`npm run cli -- scan-many ../assets/testnet.txt --network testnet --out ../results/testnet` scanned 15 assets at ledger 6368808. Apart from our two fixtures, the issuers were picked as the most-held issuer of each code on testnet Horizon, so a label like "testnet EURC" says what the asset is called, not who runs it.
+
+- 14 of 15 are **EXPOSED**; the only exception is the WSPQ fixture (**UNKNOWN**, ML-DSA-only admin).
+- 5 assets (SRT, AQUA, USDT, BTC, BENJI) still have the issuer itself as SAC admin, so the issuer's Ed25519 signers reach every capability through both the classic and the SAC path.
+- 3 assets (yUSDC, ARST, NGNC) have no SAC deployed: only the classic issuer path exists, and its signers are Ed25519.
+- 2 assets (testnet PYUSD, the second TMGUSD) use admin contracts with no profile yet (wasm `3f50f7eb148a…` and `dff84c2723ec…`); their SAC-admin findings are UNKNOWN, but the classic issuer path already makes them EXPOSED.
+
+Full table: [`results/testnet/README.md`](results/testnet/README.md); one JSON report per asset next to it.
+
 ## How to run
 
 Requirements: Node 20+, Rust with the `wasm32v1-none` target (`rustup target add wasm32v1-none`), and [stellar-cli](https://developers.stellar.org/docs/tools/cli) v30+ (`cargo install stellar-cli --locked` if there is no binary for your platform).
@@ -204,6 +217,7 @@ cd scanner
 npm ci
 npm test
 npm run scan -- USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5 --network testnet
+npm run cli -- scan-many ../assets/testnet.txt --network testnet   # writes ../results/testnet unless --out is given
 
 # contract
 cd ..
@@ -240,10 +254,13 @@ scanner/src/authority.ts          the analysis: pure functions, start here
 scanner/src/attest.ts             ML-DSA-65 message format and signing
 scanner/src/horizon.ts, sac.ts    reading issuer accounts and SAC admins
 scanner/src/trace.ts              following a contract SAC admin to the keys behind it
-scanner/src/profiles.ts           admin-contract profiles, pinned by wasm hash (Circle FiatTokenAdmin)
+scanner/src/profiles.ts           admin-contract profiles, pinned by wasm hash (Circle FiatTokenAdmin, M0 MGUSD Minter Gateway)
 scanner/src/smart_account.ts      reading OpenZeppelin smart-account rules from storage
 scanner/src/verifiers.ts          signature verifier contracts, pinned by wasm hash
-scanner/src/cli.ts                scan / keygen / register / attest
+scanner/src/batch.ts              asset lists and the summary table for scan-many
+scanner/src/cli.ts                scan / scan-many / keygen / register / attest
+assets/testnet.txt                the testnet asset list
+results/testnet/                  committed batch results: README table and one JSON report per asset
 scanner/scripts/gen-vector.ts     regenerates the vector the Rust tests use
 docs/threat-model.md              what the verdict does and does not claim
 ```

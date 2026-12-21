@@ -37,13 +37,13 @@ stellar contract build          # plain cargo needs STELLAR_CLI_VERSION set; use
 - [x] When the SAC admin is a contract, identify OpenZeppelin `stellar-accounts` smart accounts (v0.8) and read their context rules and signers. (`src/smart_account.ts`; layout unchanged in v0.9.0-rc.1.)
 - [~] Classify a signer as `ml_dsa` when its verifier contract is a known ML-DSA verifier (pinned in `src/verifiers.ts`, by wasm hash only). Pinned: nido ML-DSA-65 verifier, OZ ed25519 example. Still to find and pin: Bellwether, Starseal, Woxie, Perch (no public source or deployment found on 19 Dec).
 - [x] A rule is forgeable only if every signer it requires is Shor-vulnerable. Modelled as `SacAdmin` kinds `smart_account` and `managed`, tested in `authority.test.ts`.
-- [~] Recognise role-gated admin contracts and follow the minter. Done for Circle `FiatTokenAdmin` (testnet USDC; `src/profiles.ts`). Still to profile: MGUSD Minter Gateway (`m0-foundation/mgusd-minter-gateway`, testnet `CCPGOJYZAJ4H5JW2WFN2C5O4SC6DBJB7QD4ACQ2A3GUMKFMYNXLMYJME`), USDT0.
+- [~] Recognise role-gated admin contracts and follow the minter. Done for Circle `FiatTokenAdmin` (testnet USDC, EURC) and the M0 MGUSD Minter Gateway (testnet TMGUSD) in `src/profiles.ts`. Still to profile: USDT0, and the unprofiled testnet admins `3f50f7eb148a…` (PYUSD) and `dff84c2723ec…` (TMGUSD `GDXJ…`).
 - [x] Anything else stays `UNKNOWN` with a reason.
 - [ ] Lift the "never SAFE through a contract" cap only with a reproducible build of the admin's wasm (rebuild from source, compare hashes).
 - [ ] Trace OZ policies (simple/weighted threshold) instead of reporting UNKNOWN.
 
 ### Day 6–8 (Dec 23–25): something people use
-- [ ] Batch mode: `scan-many assets.txt` producing a table. Scan 10+ real testnet and mainnet assets and commit the results under `results/`.
+- [~] Batch mode: `scan-many assets.txt` producing a table. Done for testnet: 15 assets in `results/testnet/`. Mainnet not run (no mainnet Horizon/RPC reachable from the build sandbox).
 - [ ] A web page (static, Vite or plain HTML) that takes `CODE:ISSUER`, shows the authority path as a small tree, and shows the on-chain attestation if one exists.
 - [ ] A migration hint per finding: e.g. "lock issuer, set SAC admin to an ML-DSA smart account" with the exact operations.
 
