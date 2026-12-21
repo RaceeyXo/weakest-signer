@@ -6,6 +6,7 @@
  * same way, a few levels deep. Anything unrecognised or unreadable stays an
  * untraced contract, which the analysis reports as UNKNOWN.
  */
+import { toHex } from './hex.js';
 import { Address, Contract, xdr } from '@stellar/stellar-sdk';
 import { ADMIN_PROFILES, traceAdmin, type AdminProfile } from './profiles.js';
 import { describeError, type LedgerEntryReader } from './sac.js';
@@ -48,7 +49,7 @@ async function readInstance(client: LedgerEntryReader, id: string): Promise<Inst
   if (!xdr.isUnionVariant(executable, 'contractExecutableWasm')) {
     return { reason: `contract ${id} runs ${executable.type}, which is not traced` };
   }
-  return { wasmHash: Buffer.from(executable.wasmHash.toXDR()).toString('hex'), storage: storage ?? [] };
+  return { wasmHash: toHex(executable.wasmHash.toXDR()), storage: storage ?? [] };
 }
 
 async function applyProfile(

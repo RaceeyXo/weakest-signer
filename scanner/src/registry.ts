@@ -5,6 +5,7 @@
  * contract's `check`, so a page can show what an integrating contract sees.
  */
 import { Address, xdr } from '@stellar/stellar-sdk';
+import { toHex } from './hex.js';
 import { describeError, type LedgerEntryReader } from './sac.js';
 import { VERDICT_CODE, type Verdict } from './types.js';
 
@@ -25,15 +26,13 @@ export function latestKey(registryId: string, scannerId: Uint8Array, subject: Ui
       contract: Address.fromString(registryId).toScAddress(),
       key: xdr.ScVal.scvVec([
         xdr.ScVal.scvSymbol('Latest'),
-        xdr.ScVal.scvBytes(Buffer.from(scannerId)),
-        xdr.ScVal.scvBytes(Buffer.from(subject)),
+        xdr.ScVal.scvBytes(scannerId),
+        xdr.ScVal.scvBytes(subject),
       ]),
       durability: xdr.ContractDataDurability.persistent,
     }),
   );
 }
-
-const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 
 /** Parses the `Attestation` struct (an ScMap with symbol keys). */
 export function parseAttestation(val: xdr.ScVal): Attestation | { reason: string } {
@@ -55,7 +54,7 @@ export function parseAttestation(val: xdr.ScVal): Attestation | { reason: string
   if (verdict === undefined || scannedLedger === undefined || recordedLedger === undefined || reportHash?.length !== 32) {
     return { reason: 'attestation fields missing or of the wrong type' };
   }
-  return { verdict, reportHash: hex(reportHash), scannedLedger, recordedLedger };
+  return { verdict, reportHash: toHex(reportHash), scannedLedger, recordedLedger };
 }
 
 export async function readAttestation(

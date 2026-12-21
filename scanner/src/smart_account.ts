@@ -11,6 +11,7 @@
  * malformed makes the whole account untraced: a partial rule set could hide
  * the one rule an attacker would use.
  */
+import { toHex } from './hex.js';
 import { Address, Contract, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { holderOf } from './profiles.js';
 import { describeError, type LedgerEntryReader } from './sac.js';
@@ -130,7 +131,7 @@ async function wasmHashes(client: LedgerEntryReader, ids: string[]): Promise<Map
     const v = e.val.contractData.val;
     if (!xdr.isUnionVariant(v, 'scvContractInstance') || !xdr.isUnionVariant(v.instance.executable, 'contractExecutableWasm')) continue;
     const id = Address.fromScAddress(e.val.contractData.contract).toString();
-    out.set(id, Buffer.from(v.instance.executable.wasmHash.toXDR()).toString('hex'));
+    out.set(id, toHex(v.instance.executable.wasmHash.toXDR()));
   }
   return out;
 }
