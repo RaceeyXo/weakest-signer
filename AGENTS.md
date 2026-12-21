@@ -44,7 +44,7 @@ stellar contract build          # plain cargo needs STELLAR_CLI_VERSION set; use
 
 ### Day 6–8 (Dec 23–25): something people use
 - [~] Batch mode: `scan-many assets.txt` producing a table. Done for testnet: 15 assets in `results/testnet/`. Mainnet not run (no mainnet Horizon/RPC reachable from the build sandbox).
-- [ ] A web page (static, Vite or plain HTML) that takes `CODE:ISSUER`, shows the authority path as a small tree, and shows the on-chain attestation if one exists.
+- [x] A web page (static, Vite or plain HTML) that takes `CODE:ISSUER`, shows the authority path as a small tree, and shows the on-chain attestation if one exists. (`web/`; checked in headless Chromium against testnet. Not hosted yet.)
 - [ ] A migration hint per finding: e.g. "lock issuer, set SAC admin to an ML-DSA smart account" with the exact operations.
 
 ### Day 9–10 (Dec 26–28): judges

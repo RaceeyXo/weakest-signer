@@ -75,7 +75,8 @@ Last checked 19 December 2026. "Working" means it was run, not just written.
 | SAFE through a contract admin | Deliberately never: needs reproducible-build verification of the admin's wasm |
 | Batch mode (`scan-many`) | Working: 15 testnet assets scanned, reports and table in [`results/testnet/`](results/testnet/README.md) |
 | Mainnet | Not run: this sandbox cannot reach a mainnet Horizon or RPC |
-| Web page | Not started |
+| Web page (`web/`) | Working locally: built, and checked in headless Chromium against live testnet (USDC, TMGUSD, WSPQ, ARST, a malformed subject, a missing issuer). Not hosted anywhere yet |
+| Reading attestations without a key | Working: the page and `src/registry.ts` read `Latest(scanner, subject)` straight from ledger storage and apply the same rule as `check`; unit tested and read live (USDC → EXPOSED, WSPQ → UNKNOWN, AQUA → none) |
 
 ## Testnet deployment
 
@@ -207,6 +208,17 @@ Both attempts below were rejected by the deployed registry when simulated, and `
 
 Full table: [`results/testnet/README.md`](results/testnet/README.md); one JSON report per asset next to it.
 
+## Web page
+
+`web/` is a static page that runs the scanner's own analysis code in the browser. Enter `CODE:ISSUER` and it scans live against testnet Horizon and RPC. It shows the verdict, each capability's authority paths as a tree, and the newest attestation from the project scanner in the registry, with what `check()` would return for it. Links of the form `#CODE:ISSUER` scan on open.
+
+![The page showing WSPQ: UNKNOWN, with its ML-DSA smart-account admin traced and the on-chain attestation](docs/img/web-wspq.png)
+
+```bash
+cd scanner && npm ci && cd ../web && npm ci   # the page reuses scanner/node_modules
+npm run dev                                   # or: npm run build → web/dist, any static host
+```
+
 ## How to run
 
 Requirements: Node 20+, Rust with the `wasm32v1-none` target (`rustup target add wasm32v1-none`), and [stellar-cli](https://developers.stellar.org/docs/tools/cli) v30+ (`cargo install stellar-cli --locked` if there is no binary for your platform).
@@ -258,8 +270,11 @@ scanner/src/profiles.ts           admin-contract profiles, pinned by wasm hash (
 scanner/src/smart_account.ts      reading OpenZeppelin smart-account rules from storage
 scanner/src/verifiers.ts          signature verifier contracts, pinned by wasm hash
 scanner/src/batch.ts              asset lists and the summary table for scan-many
+scanner/src/registry.ts           reading attestations from ledger storage, and check() off chain
+scanner/src/tree.ts               findings as one tree per capability (used by the page)
 scanner/src/cli.ts                scan / scan-many / keygen / register / attest
 assets/testnet.txt                the testnet asset list
+web/                              static page (Vite): scan in the browser, show the tree and the attestation
 results/testnet/                  committed batch results: README table and one JSON report per asset
 scanner/scripts/gen-vector.ts     regenerates the vector the Rust tests use
 docs/threat-model.md              what the verdict does and does not claim
