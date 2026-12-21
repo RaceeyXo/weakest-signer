@@ -76,6 +76,7 @@ Last checked 19 December 2026. "Working" means it was run, not just written.
 | Batch mode (`scan-many`) | Working: 15 testnet assets scanned, reports and table in [`results/testnet/`](results/testnet/README.md) |
 | Mainnet | Not run: this sandbox cannot reach a mainnet Horizon or RPC |
 | Web page (`web/`) | Working locally: built, and checked in headless Chromium against live testnet (USDC, TMGUSD, WSPQ, ARST, a malformed subject, a missing issuer). Not hosted anywhere yet |
+| Migration hints | Working: every open or untraced finding carries a structured remedy, turned into an ordered plan with stellar-cli commands and role calls named from the admin contracts' sources. Printed by `scan`, shown on the page, stored in the JSON reports; unit tested. The steps themselves have not been executed against any asset |
 | Reading attestations without a key | Working: the page and `src/registry.ts` read `Latest(scanner, subject)` straight from ledger storage and apply the same rule as `check`; unit tested and read live (USDC → EXPOSED, WSPQ → UNKNOWN, AQUA → none) |
 
 ## Testnet deployment
@@ -208,9 +209,24 @@ Both attempts below were rejected by the deployed registry when simulated, and `
 
 Full table: [`results/testnet/README.md`](results/testnet/README.md); one JSON report per asset next to it.
 
+## Fresh attestations (21 Dec 2026)
+
+Re-attested with the current scanner (reports now carry remedies). Read back with the keyless reader at ledger ~6369070, `check(max_age 17280)` returns the attested verdict for all four.
+
+| Asset | Verdict | `attest` tx |
+|---|---|---|
+| USDC | EXPOSED | [`1fba9937…`](https://stellar.expert/explorer/testnet/tx/1fba9937580111838ada29274d84700f0a30b9608d90ea983ffa19e9eb7c673a) |
+| WSPQ | UNKNOWN | [`6e92bbe9…`](https://stellar.expert/explorer/testnet/tx/6e92bbe92115dfb2c6f851a821323718e405a35c1c78883460d99b3cfde0d7dd) |
+| WSED | EXPOSED | [`b3a79ad5…`](https://stellar.expert/explorer/testnet/tx/b3a79ad577b531f0e43b2980f5b57bc87399c5844f7b1c17f497dbf53d88cdf1) |
+| TMGUSD (`GB7Z…CPGY`) | EXPOSED | [`4d5d4c9a…`](https://stellar.expert/explorer/testnet/tx/4d5d4c9a3e8e2ef6484a4dbbe41f3f94d4cde2464850df930c6a3fb8644df348) |
+
+## Migration plan
+
+For every path that is open or untraced, the scan says what would close it, in a safe order: role rotations and SAC-admin moves first, the irreversible issuer lock last, and information-only items (publish a reproducible build) after that. For testnet USDC it lists Circle's own two-step calls (`transfer_admin` / `accept_admin`, `transfer_ownership` / `accept_ownership`, `update_minter_asset_controller`, `update_blocklister`) and then `stellar tx new set-options --master-weight 0` for the issuer. For an OpenZeppelin smart account it names the rule and the `add_signer` / `remove_signer` calls. It is a checklist to review, not a script: none of it has been run against a real asset.
+
 ## Web page
 
-`web/` is a static page that runs the scanner's own analysis code in the browser. Enter `CODE:ISSUER` and it scans live against testnet Horizon and RPC. It shows the verdict, each capability's authority paths as a tree, and the newest attestation from the project scanner in the registry, with what `check()` would return for it. Links of the form `#CODE:ISSUER` scan on open.
+`web/` is a static page that runs the scanner's own analysis code in the browser. Enter `CODE:ISSUER` and it scans live against testnet Horizon and RPC. It shows the verdict, each capability's authority paths as a tree, the migration plan, and the newest attestation from the project scanner in the registry, with what `check()` would return for it. Links of the form `#CODE:ISSUER` scan on open.
 
 ![The page showing WSPQ: UNKNOWN, with its ML-DSA smart-account admin traced and the on-chain attestation](docs/img/web-wspq.png)
 
@@ -272,6 +288,7 @@ scanner/src/verifiers.ts          signature verifier contracts, pinned by wasm h
 scanner/src/batch.ts              asset lists and the summary table for scan-many
 scanner/src/registry.ts           reading attestations from ledger storage, and check() off chain
 scanner/src/tree.ts               findings as one tree per capability (used by the page)
+scanner/src/migrate.ts            remedies → ordered migration plan with exact steps
 scanner/src/cli.ts                scan / scan-many / keygen / register / attest
 assets/testnet.txt                the testnet asset list
 web/                              static page (Vite): scan in the browser, show the tree and the attestation
