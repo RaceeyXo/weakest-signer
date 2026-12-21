@@ -190,11 +190,94 @@ export const fiatTokenAdmin: AdminProfile = {
   },
 };
 
+// ---- M0 MGUSD Minter Gateway --------------------------------------------------
+
+/**
+ * Role map read from m0-foundation/mgusd-minter-gateway `contracts/mintergateway`:
+ *  - Admin (`require_admin`): `upgrade`, `transfer_sac_admin` (SAC set_admin),
+ *    and appoints every other role. Reaches everything.
+ *  - Minter (`require_role_holder`): `mint` → SAC mint, `burn` → SAC clawback.
+ *    Both are `when_not_paused`.
+ *  - ForcedTransferManager: `force_transfer` claws back from anyone and mints
+ *    the same amount to anyone: clawback. Not pause-gated.
+ *  - YieldRecipientManager: `set_yield_recipient` + `claim_yield` mint the
+ *    accrued yield to a recipient it chooses: a bounded mint, pause-gated.
+ *  - BlockOperator(a): `block_user` → SAC `set_authorized(false)`: freeze.
+ *  - Pauser(a): any one pauser can `unpause`.
+ * Every role but Admin acts on `SacToken` only.
+ */
+export const mgusdMinterGateway: AdminProfile = {
+  name: 'M0 MGUSD Minter Gateway',
+  source: 'm0-foundation/mgusd-minter-gateway@509bb0b contracts/mintergateway',
+  extraKeys: [],
+  routes(state) {
+    const single = new Map<string, string>();
+    const blockOps: string[] = [];
+    const pausers: string[] = [];
+    let paused = false;
+    try {
+      for (const { key, val } of state.instance) {
+        const k = vecKey(key);
+        if (!k) return { mismatch: `unexpected instance key ${describeKey(key)}` };
+        if (k.args.length === 0 && ['Admin', 'SacToken', 'Minter', 'YieldRecipientManager', 'YieldRecipient', 'ForcedTransferManager'].includes(k.name)) {
+          single.set(k.name, addressOf(val));
+        } else if (k.args.length === 0 && k.name === 'YieldState') {
+          continue;
+        } else if (k.args.length === 0 && k.name === 'Paused') {
+          paused = xdr.isUnionVariant(val, 'scvBool') ? val.value : true;
+        } else if (k.args.length === 1 && k.name === 'BlockOperator') {
+          blockOps.push(addressOf(k.args[0]!));
+        } else if (k.args.length === 1 && k.name === 'Pauser') {
+          pausers.push(addressOf(k.args[0]!));
+        } else if (k.args.length === 1 && k.name === 'UnblockOperator') {
+          continue; // can only unfreeze
+        } else {
+          return { mismatch: `unexpected instance key ${describeKey(key)}` };
+        }
+      }
+    } catch (err) {
+      return { mismatch: `could not parse storage: ${err instanceof Error ? err.message : String(err)}` };
+    }
+
+    const admin = single.get('Admin');
+    const sacToken = single.get('SacToken');
+    if (!admin || !sacToken) return { mismatch: 'Admin or SacToken missing from storage' };
+
+    const routes: Route[] = [];
+    const add = (caps: Capability[], via: string, holders: Holder[]) => {
+      for (const capability of caps) routes.push({ capability, via, holders });
+    };
+    add(ALL_SAC_CAPS, 'Admin → upgrade (replaces the contract code)', [holderOf(admin)]);
+    if (sacToken !== state.sacId) return routes;
+    add(['change_sac_admin'], 'Admin → transfer_sac_admin', [holderOf(admin)]);
+
+    // Pause-gated routes: while paused, any one pauser must also sign.
+    const gated = (caps: Capability[], via: string, holder: string) => {
+      if (!paused) return add(caps, via, [holderOf(holder)]);
+      for (const p of pausers) add(caps, `${via} (paused: pauser unpauses)`, [holderOf(holder), holderOf(p)]);
+    };
+    const minter = single.get('Minter');
+    if (minter) {
+      gated(['mint'], 'Minter → mint', minter);
+      gated(['clawback'], 'Minter → burn (SAC clawback)', minter);
+    }
+    const yrm = single.get('YieldRecipientManager');
+    if (yrm) gated(['mint'], 'YieldRecipientManager → set_yield_recipient + claim_yield (mints accrued yield only)', yrm);
+    const ftm = single.get('ForcedTransferManager');
+    if (ftm) add(['clawback'], 'ForcedTransferManager → force_transfer (clawback + re-mint to any address)', [holderOf(ftm)]);
+    for (const b of blockOps) add(['freeze'], 'BlockOperator → block_user (set_authorized false)', [holderOf(b)]);
+    return routes;
+  },
+};
+
 /** Profiles by wasm hash (hex). Add a hash only after reading the code it was built from. */
 export const ADMIN_PROFILES: Record<string, AdminProfile> = {
   // Testnet USDC SAC admin CCELIKMY7RQ3BQERWSOQHLIVYC5E3UHLTLDYIO2NVS5XGFEXYER5UWSB (Dec 2026).
   // Its exported functions match the fiat-token-admin source above.
   aba81900bc82d24a6f5b66a6fee775bc51543f91dc89e824bd96ffcf3879dba1: fiatTokenAdmin,
+  // Testnet TMGUSD SAC admin CCPGOJYZAJ4H5JW2WFN2C5O4SC6DBJB7QD4ACQ2A3GUMKFMYNXLMYJME (Dec 2026),
+  // listed by M0 at docs.m0.org/resources/addresses/mgusd-platform. Storage keys match the source above.
+  '59c75ad40be2e9fdffc34d168c0204244cb21ec0da04bc0c9a3a1732709c31dd': mgusdMinterGateway,
 };
 
 /** Applies a profile; anything that does not fit stays an untraced contract. */

@@ -1,6 +1,6 @@
 import { Address, Keypair, xdr } from '@stellar/stellar-sdk';
 import { describe, expect, it } from 'vitest';
-import { fiatTokenAdmin, symbolVec, traceAdmin, type ContractState } from '../src/profiles.js';
+import { fiatTokenAdmin, mgusdMinterGateway, symbolVec, traceAdmin, type ContractState } from '../src/profiles.js';
 import { traceContractAdmin } from '../src/trace.js';
 import type { Capability, Route } from '../src/types.js';
 
@@ -100,6 +100,67 @@ describe('fiatTokenAdmin profile', () => {
     const noAdmin = state();
     noAdmin.instance = noAdmin.instance.filter((e) => !e.key.equals(role('admin')));
     expect(traceAdmin(fiatTokenAdmin, noAdmin).kind).toBe('contract');
+  });
+});
+
+describe('mgusdMinterGateway profile', () => {
+  const m = { admin: g(), minter: g(), ftm: g(), yrm: g(), block: g(), unblock: g(), pauserA: g(), pauserB: g() };
+  const keyed = (name: string, a: string) => xdr.ScVal.scvVec([sym(name), addr(a)]);
+  /** Instance storage shaped like testnet TMGUSD's gateway (Dec 2026). */
+  const gateway = (over: { sacToken?: string; paused?: boolean; extraEntries?: xdr.ScMapEntry[] } = {}): ContractState => ({
+    id: ADMIN_CONTRACT,
+    sacId: SAC,
+    extra: {},
+    instance: [
+      entry(symbolVec('Admin'), addr(m.admin)),
+      entry(keyed('BlockOperator', m.block), xdr.ScVal.scvVoid()),
+      entry(symbolVec('ForcedTransferManager'), addr(m.ftm)),
+      entry(symbolVec('Minter'), addr(m.minter)),
+      entry(symbolVec('Paused'), xdr.ScVal.scvBool(over.paused ?? false)),
+      entry(keyed('Pauser', m.pauserA), xdr.ScVal.scvVoid()),
+      entry(keyed('Pauser', m.pauserB), xdr.ScVal.scvVoid()),
+      entry(symbolVec('SacToken'), addr(over.sacToken ?? SAC)),
+      entry(keyed('UnblockOperator', m.unblock), xdr.ScVal.scvVoid()),
+      entry(symbolVec('YieldRecipient'), addr(g())),
+      entry(symbolVec('YieldRecipientManager'), addr(m.yrm)),
+      entry(symbolVec('YieldState'), xdr.ScVal.scvMap([])),
+      ...(over.extraEntries ?? []),
+    ],
+  });
+  const gwRoutes = (st: ContractState) => {
+    const r = mgusdMinterGateway.routes(st);
+    if ('mismatch' in r) throw new Error(r.mismatch);
+    return r;
+  };
+
+  it('maps each role to what its code can do to the SAC', () => {
+    const b = byCap(gwRoutes(gateway()));
+    expect(b.change_sac_admin).toEqual([m.admin, m.admin]); // upgrade, transfer_sac_admin
+    expect(b.mint).toEqual([m.admin, m.minter, m.yrm].sort());
+    expect(b.clawback).toEqual([m.admin, m.ftm, m.minter].sort());
+    expect(b.freeze).toEqual([m.admin, m.block].sort());
+    // Unblock operators can only unfreeze; the yield recipient only receives.
+    expect(JSON.stringify(b)).not.toContain(m.unblock);
+  });
+
+  it('while paused, minting needs the minter and any one pauser; force_transfer and block_user do not', () => {
+    const rs = gwRoutes(gateway({ paused: true }));
+    const mints = rs.filter((r) => r.capability === 'mint' && r.holders[0]?.id === m.minter);
+    expect(mints.map((r) => r.holders.map((h) => h.id))).toEqual([
+      [m.minter, m.pauserA],
+      [m.minter, m.pauserB],
+    ]);
+    expect(rs.find((r) => r.holders[0]?.id === m.ftm)!.holders).toHaveLength(1);
+    expect(rs.find((r) => r.holders[0]?.id === m.block)!.holders).toHaveLength(1);
+  });
+
+  it('when SacToken is another token, only the admin (via upgrade) reaches this SAC', () => {
+    const b = byCap(gwRoutes(gateway({ sacToken: c(9) })));
+    for (const cap of ['mint', 'freeze', 'clawback', 'change_sac_admin'] as const) expect(b[cap]).toEqual([m.admin]);
+  });
+
+  it('storage the source does not explain leaves it untraced', () => {
+    expect(traceAdmin(mgusdMinterGateway, gateway({ extraEntries: [entry(symbolVec('Owner'), addr(g()))] })).kind).toBe('contract');
   });
 });
 
