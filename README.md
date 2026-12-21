@@ -102,7 +102,7 @@ $ stellar contract invoke ... -- latest --scanner_id ef0d…80c7 --subject c884�
 {"recorded_ledger":6333412,"report_hash":"69c713c723f97f02dcb7a714779af24397f64418d444af0a3185f61fb2242782","scanned_ledger":6333410,"verdict":1}
 ```
 
-`1` is EXPOSED. The `latest` output is from the first attestation; USDC has since been re-attested with the traced report (`f2cae794…`, below), which `latest` now returns. The subject is `sha256("USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5")`. The same call returns `2` (UNKNOWN) for an asset with no attestation, and for this one with `--max_age_ledgers 0`, because the verdict is then too old.
+`1` is EXPOSED. The `latest` output is from the first attestation; USDC has since been re-attested twice (`f2cae794…` with the traced report, then `1fba9937…`, see Fresh attestations), and `latest` returns the newest. The subject is `sha256("USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5")`. The same call returns `2` (UNKNOWN) for an asset with no attestation, and for this one with `--max_age_ledgers 0`, because the verdict is then too old.
 
 ### Sample scan: testnet USDC
 
