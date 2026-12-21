@@ -2,7 +2,7 @@
   "schema": "weakest-signer/report/v1",
   "subject": "TMGUSD:GB7Z4UO5CKQ5I5C4VDJ5C5VUME32UINSRUGQ2MA3CQEXP7ZGTFFSCPGY",
   "network": "testnet",
-  "scannedLedger": 6368808,
+  "scannedLedger": 6369053,
   "sacContractId": "CCWJCHDLXEIMXODO5JFZLRUM7AMA7EI2NBRBL44ROCL6WH44W22NM7HM",
   "sacAdmin": {
     "kind": "managed",
@@ -19,7 +19,14 @@
         "quantum-vulnerable weight 1 of 1 (GB7Z4…CPGY)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the high threshold"
+      "reason": "Forging the Ed25519 signers alone reaches the high threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GB7Z4UO5CKQ5I5C4VDJ5C5VUME32UINSRUGQ2MA3CQEXP7ZGTFFSCPGY",
+        "signers": [
+          "GB7Z4UO5CKQ5I5C4VDJ5C5VUME32UINSRUGQ2MA3CQEXP7ZGTFFSCPGY"
+        ]
+      }
     },
     {
       "capability": "mint",
@@ -29,7 +36,14 @@
         "quantum-vulnerable weight 1 of 1 (GB7Z4…CPGY)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GB7Z4UO5CKQ5I5C4VDJ5C5VUME32UINSRUGQ2MA3CQEXP7ZGTFFSCPGY",
+        "signers": [
+          "GB7Z4UO5CKQ5I5C4VDJ5C5VUME32UINSRUGQ2MA3CQEXP7ZGTFFSCPGY"
+        ]
+      }
     },
     {
       "capability": "freeze",
@@ -39,7 +53,14 @@
         "quantum-vulnerable weight 1 of 1 (GB7Z4…CPGY)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the low threshold"
+      "reason": "Forging the Ed25519 signers alone reaches the low threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GB7Z4UO5CKQ5I5C4VDJ5C5VUME32UINSRUGQ2MA3CQEXP7ZGTFFSCPGY",
+        "signers": [
+          "GB7Z4UO5CKQ5I5C4VDJ5C5VUME32UINSRUGQ2MA3CQEXP7ZGTFFSCPGY"
+        ]
+      }
     },
     {
       "capability": "clawback",
@@ -49,7 +70,14 @@
         "quantum-vulnerable weight 1 of 1 (GB7Z4…CPGY)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GB7Z4UO5CKQ5I5C4VDJ5C5VUME32UINSRUGQ2MA3CQEXP7ZGTFFSCPGY",
+        "signers": [
+          "GB7Z4UO5CKQ5I5C4VDJ5C5VUME32UINSRUGQ2MA3CQEXP7ZGTFFSCPGY"
+        ]
+      }
     },
     {
       "capability": "mint",
@@ -61,7 +89,26 @@
         "quantum-vulnerable weight 1 of 1 (GDJTP…X4O2)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the med threshold (3 of 3 routes forgeable)"
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold (3 of 3 routes forgeable)",
+      "remedy": {
+        "kind": "rotate_roles",
+        "contract": "CCPGOJYZAJ4H5JW2WFN2C5O4SC6DBJB7QD4ACQ2A3GUMKFMYNXLMYJME",
+        "profile": "M0 MGUSD Minter Gateway",
+        "routes": [
+          {
+            "via": "Admin → upgrade (replaces the contract code)",
+            "step": "the Admin calls set_admin(new_admin): one step, no acceptance, so check the address first"
+          },
+          {
+            "via": "Minter → mint",
+            "step": "the Admin calls set_minter(new_minter)"
+          },
+          {
+            "via": "YieldRecipientManager → set_yield_recipient + claim_yield (mints accrued yield only)",
+            "step": "the Admin calls set_yield_recipient_manager(new_manager)"
+          }
+        ]
+      }
     },
     {
       "capability": "change_sac_admin",
@@ -73,7 +120,22 @@
         "quantum-vulnerable weight 1 of 1 (GDJTP…X4O2)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the med threshold (2 of 2 routes forgeable)"
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold (2 of 2 routes forgeable)",
+      "remedy": {
+        "kind": "rotate_roles",
+        "contract": "CCPGOJYZAJ4H5JW2WFN2C5O4SC6DBJB7QD4ACQ2A3GUMKFMYNXLMYJME",
+        "profile": "M0 MGUSD Minter Gateway",
+        "routes": [
+          {
+            "via": "Admin → upgrade (replaces the contract code)",
+            "step": "the Admin calls set_admin(new_admin): one step, no acceptance, so check the address first"
+          },
+          {
+            "via": "Admin → transfer_sac_admin",
+            "step": "the Admin calls set_admin(new_admin): one step, no acceptance, so check the address first"
+          }
+        ]
+      }
     },
     {
       "capability": "freeze",
@@ -85,7 +147,22 @@
         "quantum-vulnerable weight 1 of 1 (GDJTP…X4O2)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the med threshold (2 of 2 routes forgeable)"
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold (2 of 2 routes forgeable)",
+      "remedy": {
+        "kind": "rotate_roles",
+        "contract": "CCPGOJYZAJ4H5JW2WFN2C5O4SC6DBJB7QD4ACQ2A3GUMKFMYNXLMYJME",
+        "profile": "M0 MGUSD Minter Gateway",
+        "routes": [
+          {
+            "via": "Admin → upgrade (replaces the contract code)",
+            "step": "the Admin calls set_admin(new_admin): one step, no acceptance, so check the address first"
+          },
+          {
+            "via": "BlockOperator → block_user (set_authorized false)",
+            "step": "the Admin calls remove_block_operator(GDJ37W5RWR2EIFOREXM3XOJ5IQMLXHKWLSLQSG5I2GUYIFBHHY3LJDY3), then add_block_operator for a post-quantum operator if one is still needed"
+          }
+        ]
+      }
     },
     {
       "capability": "clawback",
@@ -97,7 +174,26 @@
         "quantum-vulnerable weight 1 of 1 (GDJTP…X4O2)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the med threshold (3 of 3 routes forgeable)"
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold (3 of 3 routes forgeable)",
+      "remedy": {
+        "kind": "rotate_roles",
+        "contract": "CCPGOJYZAJ4H5JW2WFN2C5O4SC6DBJB7QD4ACQ2A3GUMKFMYNXLMYJME",
+        "profile": "M0 MGUSD Minter Gateway",
+        "routes": [
+          {
+            "via": "Admin → upgrade (replaces the contract code)",
+            "step": "the Admin calls set_admin(new_admin): one step, no acceptance, so check the address first"
+          },
+          {
+            "via": "Minter → burn (SAC clawback)",
+            "step": "the Admin calls set_minter(new_minter)"
+          },
+          {
+            "via": "ForcedTransferManager → force_transfer (clawback + re-mint to any address)",
+            "step": "the Admin calls set_forced_transfer_manager(new_manager)"
+          }
+        ]
+      }
     }
   ]
 }

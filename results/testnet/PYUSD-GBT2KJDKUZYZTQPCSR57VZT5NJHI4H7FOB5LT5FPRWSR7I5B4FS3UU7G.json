@@ -2,7 +2,7 @@
   "schema": "weakest-signer/report/v1",
   "subject": "PYUSD:GBT2KJDKUZYZTQPCSR57VZT5NJHI4H7FOB5LT5FPRWSR7I5B4FS3UU7G",
   "network": "testnet",
-  "scannedLedger": 6368808,
+  "scannedLedger": 6369053,
   "sacContractId": "CACZL3MGXXP3O6ROMB4Q36ROFULRWD6QARPE3AKWPSWMYZVF2474CBXP",
   "sacAdmin": {
     "kind": "contract",
@@ -19,7 +19,14 @@
         "quantum-vulnerable weight 1 of 1 (GBT2K…UU7G)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the high threshold"
+      "reason": "Forging the Ed25519 signers alone reaches the high threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GBT2KJDKUZYZTQPCSR57VZT5NJHI4H7FOB5LT5FPRWSR7I5B4FS3UU7G",
+        "signers": [
+          "GBT2KJDKUZYZTQPCSR57VZT5NJHI4H7FOB5LT5FPRWSR7I5B4FS3UU7G"
+        ]
+      }
     },
     {
       "capability": "mint",
@@ -29,7 +36,14 @@
         "quantum-vulnerable weight 1 of 1 (GBT2K…UU7G)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GBT2KJDKUZYZTQPCSR57VZT5NJHI4H7FOB5LT5FPRWSR7I5B4FS3UU7G",
+        "signers": [
+          "GBT2KJDKUZYZTQPCSR57VZT5NJHI4H7FOB5LT5FPRWSR7I5B4FS3UU7G"
+        ]
+      }
     },
     {
       "capability": "freeze",
@@ -39,7 +53,14 @@
         "quantum-vulnerable weight 1 of 1 (GBT2K…UU7G)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the low threshold"
+      "reason": "Forging the Ed25519 signers alone reaches the low threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GBT2KJDKUZYZTQPCSR57VZT5NJHI4H7FOB5LT5FPRWSR7I5B4FS3UU7G",
+        "signers": [
+          "GBT2KJDKUZYZTQPCSR57VZT5NJHI4H7FOB5LT5FPRWSR7I5B4FS3UU7G"
+        ]
+      }
     },
     {
       "capability": "clawback",
@@ -49,7 +70,14 @@
         "quantum-vulnerable weight 1 of 1 (GBT2K…UU7G)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GBT2KJDKUZYZTQPCSR57VZT5NJHI4H7FOB5LT5FPRWSR7I5B4FS3UU7G",
+        "signers": [
+          "GBT2KJDKUZYZTQPCSR57VZT5NJHI4H7FOB5LT5FPRWSR7I5B4FS3UU7G"
+        ]
+      }
     },
     {
       "capability": "mint",
@@ -57,7 +85,12 @@
         "SAC admin contract CBZ5K…TVD3"
       ],
       "forgeable": "unknown",
-      "reason": "SAC admin is a contract (wasm 3f50f7eb148a…) with no known profile and not a recognised smart account; its rules are not traced"
+      "reason": "SAC admin is a contract (wasm 3f50f7eb148a…) with no known profile and not a recognised smart account; its rules are not traced",
+      "remedy": {
+        "kind": "trace_contract",
+        "contract": "CBZ5K5D736MF5QEUSSPTEXSOUQUWDQBATDY3O7HNYOMRSJQG7PVPTVD3",
+        "reason": "SAC admin is a contract (wasm 3f50f7eb148a…) with no known profile and not a recognised smart account; its rules are not traced"
+      }
     },
     {
       "capability": "change_sac_admin",
@@ -65,7 +98,12 @@
         "SAC admin contract CBZ5K…TVD3"
       ],
       "forgeable": "unknown",
-      "reason": "SAC admin is a contract (wasm 3f50f7eb148a…) with no known profile and not a recognised smart account; its rules are not traced"
+      "reason": "SAC admin is a contract (wasm 3f50f7eb148a…) with no known profile and not a recognised smart account; its rules are not traced",
+      "remedy": {
+        "kind": "trace_contract",
+        "contract": "CBZ5K5D736MF5QEUSSPTEXSOUQUWDQBATDY3O7HNYOMRSJQG7PVPTVD3",
+        "reason": "SAC admin is a contract (wasm 3f50f7eb148a…) with no known profile and not a recognised smart account; its rules are not traced"
+      }
     },
     {
       "capability": "freeze",
@@ -73,7 +111,12 @@
         "SAC admin contract CBZ5K…TVD3"
       ],
       "forgeable": "unknown",
-      "reason": "SAC admin is a contract (wasm 3f50f7eb148a…) with no known profile and not a recognised smart account; its rules are not traced"
+      "reason": "SAC admin is a contract (wasm 3f50f7eb148a…) with no known profile and not a recognised smart account; its rules are not traced",
+      "remedy": {
+        "kind": "trace_contract",
+        "contract": "CBZ5K5D736MF5QEUSSPTEXSOUQUWDQBATDY3O7HNYOMRSJQG7PVPTVD3",
+        "reason": "SAC admin is a contract (wasm 3f50f7eb148a…) with no known profile and not a recognised smart account; its rules are not traced"
+      }
     },
     {
       "capability": "clawback",
@@ -81,7 +124,12 @@
         "SAC admin contract CBZ5K…TVD3"
       ],
       "forgeable": "unknown",
-      "reason": "SAC admin is a contract (wasm 3f50f7eb148a…) with no known profile and not a recognised smart account; its rules are not traced"
+      "reason": "SAC admin is a contract (wasm 3f50f7eb148a…) with no known profile and not a recognised smart account; its rules are not traced",
+      "remedy": {
+        "kind": "trace_contract",
+        "contract": "CBZ5K5D736MF5QEUSSPTEXSOUQUWDQBATDY3O7HNYOMRSJQG7PVPTVD3",
+        "reason": "SAC admin is a contract (wasm 3f50f7eb148a…) with no known profile and not a recognised smart account; its rules are not traced"
+      }
     }
   ]
 }

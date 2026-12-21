@@ -2,7 +2,7 @@
   "schema": "weakest-signer/report/v1",
   "subject": "WSED:GB7JCUO3KNGSHSN6S3IAIHU44XNPXXGYQWQ7SLD7HSE35IUXR4ZSZG4P",
   "network": "testnet",
-  "scannedLedger": 6368808,
+  "scannedLedger": 6369053,
   "sacContractId": "CC2FP3CMQYBEDCDOWK5DWJ2YDTW3U62NP7EX2UW5G3P4ZIPWVAHPB2TC",
   "sacAdmin": {
     "kind": "smart_account",
@@ -41,7 +41,13 @@
         "quantum-vulnerable weight 1 of 1 (GATZR…KCGI)"
       ],
       "forgeable": "yes",
-      "reason": "Smart account: every signer of rule 0 \"ed-admin\" is quantum-vulnerable (1 of 1 applicable rules)"
+      "reason": "Smart account: every signer of rule 0 \"ed-admin\" is quantum-vulnerable (1 of 1 applicable rules)",
+      "remedy": {
+        "kind": "replace_rule_signers",
+        "account": "CCOT3IRVKULBMCNXUIZEFSB34VY6JB4ZOJXPZAM3YD6653T6MMUKXQ6W",
+        "rule": 0,
+        "ruleName": "ed-admin"
+      }
     },
     {
       "capability": "change_sac_admin",
@@ -53,7 +59,13 @@
         "quantum-vulnerable weight 1 of 1 (GATZR…KCGI)"
       ],
       "forgeable": "yes",
-      "reason": "Smart account: every signer of rule 0 \"ed-admin\" is quantum-vulnerable (1 of 1 applicable rules)"
+      "reason": "Smart account: every signer of rule 0 \"ed-admin\" is quantum-vulnerable (1 of 1 applicable rules)",
+      "remedy": {
+        "kind": "replace_rule_signers",
+        "account": "CCOT3IRVKULBMCNXUIZEFSB34VY6JB4ZOJXPZAM3YD6653T6MMUKXQ6W",
+        "rule": 0,
+        "ruleName": "ed-admin"
+      }
     }
   ]
 }

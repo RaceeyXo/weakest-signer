@@ -2,7 +2,7 @@
   "schema": "weakest-signer/report/v1",
   "subject": "BENJI:GBNF3E7LAWNXFMSBGNH7IYPASBC4MHQEBJAIVSIYIBTTMDEQYIVY7AH5",
   "network": "testnet",
-  "scannedLedger": 6368808,
+  "scannedLedger": 6369053,
   "sacContractId": "CB46QRGB6RXSH45EPVUHXLLLB22CYIW4NMCNNPFJPV2WVS6SF3V3HVTF",
   "sacAdmin": {
     "kind": "account",
@@ -18,7 +18,14 @@
         "quantum-vulnerable weight 1 of 1 (GBNF3…7AH5)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the high threshold"
+      "reason": "Forging the Ed25519 signers alone reaches the high threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GBNF3E7LAWNXFMSBGNH7IYPASBC4MHQEBJAIVSIYIBTTMDEQYIVY7AH5",
+        "signers": [
+          "GBNF3E7LAWNXFMSBGNH7IYPASBC4MHQEBJAIVSIYIBTTMDEQYIVY7AH5"
+        ]
+      }
     },
     {
       "capability": "mint",
@@ -28,7 +35,14 @@
         "quantum-vulnerable weight 1 of 1 (GBNF3…7AH5)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GBNF3E7LAWNXFMSBGNH7IYPASBC4MHQEBJAIVSIYIBTTMDEQYIVY7AH5",
+        "signers": [
+          "GBNF3E7LAWNXFMSBGNH7IYPASBC4MHQEBJAIVSIYIBTTMDEQYIVY7AH5"
+        ]
+      }
     },
     {
       "capability": "freeze",
@@ -38,7 +52,14 @@
         "quantum-vulnerable weight 1 of 1 (GBNF3…7AH5)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the low threshold"
+      "reason": "Forging the Ed25519 signers alone reaches the low threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GBNF3E7LAWNXFMSBGNH7IYPASBC4MHQEBJAIVSIYIBTTMDEQYIVY7AH5",
+        "signers": [
+          "GBNF3E7LAWNXFMSBGNH7IYPASBC4MHQEBJAIVSIYIBTTMDEQYIVY7AH5"
+        ]
+      }
     },
     {
       "capability": "clawback",
@@ -48,7 +69,14 @@
         "quantum-vulnerable weight 1 of 1 (GBNF3…7AH5)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GBNF3E7LAWNXFMSBGNH7IYPASBC4MHQEBJAIVSIYIBTTMDEQYIVY7AH5",
+        "signers": [
+          "GBNF3E7LAWNXFMSBGNH7IYPASBC4MHQEBJAIVSIYIBTTMDEQYIVY7AH5"
+        ]
+      }
     },
     {
       "capability": "mint",
@@ -58,7 +86,13 @@
         "quantum-vulnerable weight 1 of 1 (GBNF3…7AH5)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold",
+      "remedy": {
+        "kind": "move_sac_admin",
+        "sacId": "CB46QRGB6RXSH45EPVUHXLLLB22CYIW4NMCNNPFJPV2WVS6SF3V3HVTF",
+        "from": "GBNF3E7LAWNXFMSBGNH7IYPASBC4MHQEBJAIVSIYIBTTMDEQYIVY7AH5",
+        "isIssuer": true
+      }
     },
     {
       "capability": "change_sac_admin",
@@ -68,7 +102,13 @@
         "quantum-vulnerable weight 1 of 1 (GBNF3…7AH5)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold",
+      "remedy": {
+        "kind": "move_sac_admin",
+        "sacId": "CB46QRGB6RXSH45EPVUHXLLLB22CYIW4NMCNNPFJPV2WVS6SF3V3HVTF",
+        "from": "GBNF3E7LAWNXFMSBGNH7IYPASBC4MHQEBJAIVSIYIBTTMDEQYIVY7AH5",
+        "isIssuer": true
+      }
     },
     {
       "capability": "freeze",
@@ -78,7 +118,13 @@
         "quantum-vulnerable weight 1 of 1 (GBNF3…7AH5)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold",
+      "remedy": {
+        "kind": "move_sac_admin",
+        "sacId": "CB46QRGB6RXSH45EPVUHXLLLB22CYIW4NMCNNPFJPV2WVS6SF3V3HVTF",
+        "from": "GBNF3E7LAWNXFMSBGNH7IYPASBC4MHQEBJAIVSIYIBTTMDEQYIVY7AH5",
+        "isIssuer": true
+      }
     },
     {
       "capability": "clawback",
@@ -88,7 +134,13 @@
         "quantum-vulnerable weight 1 of 1 (GBNF3…7AH5)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold",
+      "remedy": {
+        "kind": "move_sac_admin",
+        "sacId": "CB46QRGB6RXSH45EPVUHXLLLB22CYIW4NMCNNPFJPV2WVS6SF3V3HVTF",
+        "from": "GBNF3E7LAWNXFMSBGNH7IYPASBC4MHQEBJAIVSIYIBTTMDEQYIVY7AH5",
+        "isIssuer": true
+      }
     }
   ]
 }

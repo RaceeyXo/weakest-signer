@@ -2,7 +2,7 @@
   "schema": "weakest-signer/report/v1",
   "subject": "yUSDC:GC5PIYP4LNXR4AAY2UBQIN5KPMSS3HEP6RNNAMDPJATVDKJVQETHA6WN",
   "network": "testnet",
-  "scannedLedger": 6368808,
+  "scannedLedger": 6369053,
   "sacContractId": "CAVH45BDRPY5PN24Q3UZGZQAVCZ3FB27XIIQ4XLSUKVLMHUS2H3FVPVM",
   "sacAdmin": {
     "kind": "none"
@@ -17,7 +17,14 @@
         "quantum-vulnerable weight 1 of 1 (GC5PI…A6WN)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the high threshold"
+      "reason": "Forging the Ed25519 signers alone reaches the high threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GC5PIYP4LNXR4AAY2UBQIN5KPMSS3HEP6RNNAMDPJATVDKJVQETHA6WN",
+        "signers": [
+          "GC5PIYP4LNXR4AAY2UBQIN5KPMSS3HEP6RNNAMDPJATVDKJVQETHA6WN"
+        ]
+      }
     },
     {
       "capability": "mint",
@@ -27,7 +34,14 @@
         "quantum-vulnerable weight 1 of 1 (GC5PI…A6WN)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GC5PIYP4LNXR4AAY2UBQIN5KPMSS3HEP6RNNAMDPJATVDKJVQETHA6WN",
+        "signers": [
+          "GC5PIYP4LNXR4AAY2UBQIN5KPMSS3HEP6RNNAMDPJATVDKJVQETHA6WN"
+        ]
+      }
     }
   ]
 }

@@ -2,7 +2,7 @@
   "schema": "weakest-signer/report/v1",
   "subject": "EURC:GB3Q6QDZYTHWT7E5PVS3W7FUT5GVAFC5KSZFFLPU25GO7VTC3NM2ZTVO",
   "network": "testnet",
-  "scannedLedger": 6368808,
+  "scannedLedger": 6369053,
   "sacContractId": "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ",
   "sacAdmin": {
     "kind": "managed",
@@ -19,7 +19,14 @@
         "quantum-vulnerable weight 1 of 1 (GB3Q6…ZTVO)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the high threshold"
+      "reason": "Forging the Ed25519 signers alone reaches the high threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GB3Q6QDZYTHWT7E5PVS3W7FUT5GVAFC5KSZFFLPU25GO7VTC3NM2ZTVO",
+        "signers": [
+          "GB3Q6QDZYTHWT7E5PVS3W7FUT5GVAFC5KSZFFLPU25GO7VTC3NM2ZTVO"
+        ]
+      }
     },
     {
       "capability": "mint",
@@ -29,7 +36,14 @@
         "quantum-vulnerable weight 1 of 1 (GB3Q6…ZTVO)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GB3Q6QDZYTHWT7E5PVS3W7FUT5GVAFC5KSZFFLPU25GO7VTC3NM2ZTVO",
+        "signers": [
+          "GB3Q6QDZYTHWT7E5PVS3W7FUT5GVAFC5KSZFFLPU25GO7VTC3NM2ZTVO"
+        ]
+      }
     },
     {
       "capability": "mint",
@@ -41,7 +55,26 @@
         "quantum-vulnerable weight 1 of 1 (GCGJW…72ZH)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the med threshold (3 of 3 routes forgeable)"
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold (3 of 3 routes forgeable)",
+      "remedy": {
+        "kind": "rotate_roles",
+        "contract": "CAFI6E6BIJ4GPCZAL2O3G4SUTFFF2JCKGDBMNZKVAIXGKTZU3ARQNLYW",
+        "profile": "Circle FiatTokenAdmin",
+        "routes": [
+          {
+            "via": "role \"admin\" → upgrade (replaces the contract code)",
+            "step": "the admin calls transfer_admin(new_admin, expires_in_ledgers), then the new admin calls accept_admin()"
+          },
+          {
+            "via": "owner appoint minter_asset_controller → configure_minter",
+            "step": "the owner calls transfer_ownership(new_owner, expires_in_ledgers), then the new owner calls accept_ownership()"
+          },
+          {
+            "via": "role \"minter_asset_controller\" → configure_minter (any minter, any allow asset)",
+            "step": "the owner calls update_minter_asset_controller(new_controller)"
+          }
+        ]
+      }
     },
     {
       "capability": "change_sac_admin",
@@ -53,7 +86,18 @@
         "quantum-vulnerable weight 1 of 1 (GCGJW…72ZH)"
       ],
       "forgeable": "yes",
-      "reason": "Forging the Ed25519 signers alone reaches the med threshold (1 of 1 routes forgeable)"
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold (1 of 1 routes forgeable)",
+      "remedy": {
+        "kind": "rotate_roles",
+        "contract": "CAFI6E6BIJ4GPCZAL2O3G4SUTFFF2JCKGDBMNZKVAIXGKTZU3ARQNLYW",
+        "profile": "Circle FiatTokenAdmin",
+        "routes": [
+          {
+            "via": "role \"admin\" → upgrade (replaces the contract code)",
+            "step": "the admin calls transfer_admin(new_admin, expires_in_ledgers), then the new admin calls accept_admin()"
+          }
+        ]
+      }
     }
   ]
 }
