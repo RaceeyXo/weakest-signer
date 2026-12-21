@@ -1,5 +1,6 @@
 import { rpc } from '@stellar/stellar-sdk';
 import { fromHex, sha256Web } from '../../scanner/src/hex.js';
+import { migrationPlan, pqAccountNote, type PlanItem } from '../../scanner/src/migrate.js';
 import { NETWORKS } from '../../scanner/src/network.js';
 import { checkVerdict, readAttestation, verdictName, type AttestationRead } from '../../scanner/src/registry.js';
 import { parseSubject, scanAsset } from '../../scanner/src/scan.js';
@@ -115,9 +116,38 @@ function renderAttestation(read: AttestationRead, report: Report): HTMLElement {
   return box;
 }
 
+function renderPlan(plan: PlanItem[], network: string): HTMLElement {
+  const section = h('section', { class: 'plan' }, h('h2', {}, 'Migration plan'));
+  if (plan.length === 0) {
+    section.append(h('p', { class: 'muted' }, 'Nothing to migrate: no open or untraced path.'));
+    return section;
+  }
+  section.append(
+    h('p', { class: 'muted' }, 'In order. A checklist to review, not a script: nothing here has been run against your asset. ', pqAccountNote(network)),
+    h(
+      'ol',
+      {},
+      ...plan.map((p) =>
+        h(
+          'li',
+          {},
+          h('strong', {}, p.title),
+          ' ',
+          h('span', { class: 'closes' }, `Closes: ${p.capabilities.map((c) => CAPABILITY_LABEL[c]).join('; ')}`),
+          h('ul', { class: 'steps' }, ...p.steps.map((st) => h('li', {}, st))),
+          ...p.cautions.map((c) => h('p', { class: 'caution' }, c)),
+        ),
+      ),
+    ),
+  );
+  return section;
+}
+
 function renderReport(report: Report, attestation: AttestationRead): HTMLElement {
   const [code, issuer] = report.subject.split(':') as [string, string];
   const trees = buildTrees(report.findings);
+  const plan = migrationPlan(report);
+  const stepsFor = (c: Capability) => plan.flatMap((p, i) => (p.capabilities.includes(c) ? [i + 1] : []));
   const json = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
   const download = h('a', { href: URL.createObjectURL(json), download: `${code}-${issuer}.json` }, 'Download JSON report');
 
@@ -150,10 +180,14 @@ function renderReport(report: Report, attestation: AttestationRead): HTMLElement
         { class: `cap f-${t.forgeable}` },
         h('summary', {}, h('span', { class: 'cap-name' }, CAPABILITY_LABEL[t.capability]), ' ', badge(t.forgeable)),
         h('ul', { class: 'tree' }, ...t.roots.map(renderNode)),
+        t.forgeable === 'no' || stepsFor(t.capability).length === 0
+          ? null
+          : h('p', { class: 'fix-ref' }, 'Closed by migration plan step ', stepsFor(t.capability).map((n) => `${n}`).join(', '), '.'),
       );
       if (t.forgeable !== 'no') d.setAttribute('open', '');
       return d;
     }),
+    renderPlan(plan, report.network),
     renderAttestation(attestation, report),
     h('p', {}, download),
   );
