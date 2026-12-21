@@ -1,0 +1,57 @@
+{
+  "schema": "weakest-signer/report/v1",
+  "subject": "WSPQ:GAYDXRPI66XIL3F4MZFBXN3QS62JDSL5NEDDYFGGLABD535XWXJ6WSM5",
+  "network": "testnet",
+  "scannedLedger": 6368808,
+  "sacContractId": "CANDVWWDUUTHSJNGJPKMYH56KES5ZQVGN3XZT4RRWS4FBEE23VNRH5JK",
+  "sacAdmin": {
+    "kind": "smart_account",
+    "id": "CBFGTQBGOPFN6V7EWZ5D74SMWEPIPA2CWMWCVCB3SZNXMNBVVH4BTRDW",
+    "detail": "wasm f9681a9a6fda39abdc97525dc447d12310faf855a7b4b3ab4682ae60442ad210"
+  },
+  "verdict": "UNKNOWN",
+  "findings": [
+    {
+      "capability": "take_over_issuer",
+      "path": [
+        "issuer GAYDX…WSM5",
+        "high threshold needs weight 1",
+        "quantum-vulnerable weight 0 of 0"
+      ],
+      "forgeable": "no",
+      "reason": "issuer is locked at the high threshold: no set of signers can reach it"
+    },
+    {
+      "capability": "mint",
+      "path": [
+        "issuer GAYDX…WSM5",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 0 of 0"
+      ],
+      "forgeable": "no",
+      "reason": "issuer is locked at the med threshold: no set of signers can reach it"
+    },
+    {
+      "capability": "mint",
+      "path": [
+        "smart account CBFGT…TRDW",
+        "1 applicable rules, all closed:",
+        "rule 0 \"pq-admin\"",
+        "ML-DSA key via verifier CDV5D…ZQ7G"
+      ],
+      "forgeable": "unknown",
+      "reason": "Every applicable rule needs a signer Shor cannot forge, but the account code (wasm f9681a9a6fda…) is recognised by storage layout, not a verified build"
+    },
+    {
+      "capability": "change_sac_admin",
+      "path": [
+        "smart account CBFGT…TRDW",
+        "1 applicable rules, all closed:",
+        "rule 0 \"pq-admin\"",
+        "ML-DSA key via verifier CDV5D…ZQ7G"
+      ],
+      "forgeable": "unknown",
+      "reason": "Every applicable rule needs a signer Shor cannot forge, but the account code (wasm f9681a9a6fda…) is recognised by storage layout, not a verified build"
+    }
+  ]
+}

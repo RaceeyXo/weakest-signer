@@ -1,0 +1,103 @@
+{
+  "schema": "weakest-signer/report/v1",
+  "subject": "TMGUSD:GB7Z4UO5CKQ5I5C4VDJ5C5VUME32UINSRUGQ2MA3CQEXP7ZGTFFSCPGY",
+  "network": "testnet",
+  "scannedLedger": 6368808,
+  "sacContractId": "CCWJCHDLXEIMXODO5JFZLRUM7AMA7EI2NBRBL44ROCL6WH44W22NM7HM",
+  "sacAdmin": {
+    "kind": "managed",
+    "id": "CCPGOJYZAJ4H5JW2WFN2C5O4SC6DBJB7QD4ACQ2A3GUMKFMYNXLMYJME",
+    "detail": "M0 MGUSD Minter Gateway"
+  },
+  "verdict": "EXPOSED",
+  "findings": [
+    {
+      "capability": "take_over_issuer",
+      "path": [
+        "issuer GB7Z4…CPGY",
+        "high threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GB7Z4…CPGY)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the high threshold"
+    },
+    {
+      "capability": "mint",
+      "path": [
+        "issuer GB7Z4…CPGY",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GB7Z4…CPGY)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+    },
+    {
+      "capability": "freeze",
+      "path": [
+        "issuer GB7Z4…CPGY",
+        "low threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GB7Z4…CPGY)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the low threshold"
+    },
+    {
+      "capability": "clawback",
+      "path": [
+        "issuer GB7Z4…CPGY",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GB7Z4…CPGY)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+    },
+    {
+      "capability": "mint",
+      "path": [
+        "SAC admin M0 MGUSD Minter Gateway CCPGO…YJME",
+        "Admin → upgrade (replaces the contract code)",
+        "held by GDJTP…X4O2",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GDJTP…X4O2)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold (3 of 3 routes forgeable)"
+    },
+    {
+      "capability": "change_sac_admin",
+      "path": [
+        "SAC admin M0 MGUSD Minter Gateway CCPGO…YJME",
+        "Admin → upgrade (replaces the contract code)",
+        "held by GDJTP…X4O2",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GDJTP…X4O2)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold (2 of 2 routes forgeable)"
+    },
+    {
+      "capability": "freeze",
+      "path": [
+        "SAC admin M0 MGUSD Minter Gateway CCPGO…YJME",
+        "Admin → upgrade (replaces the contract code)",
+        "held by GDJTP…X4O2",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GDJTP…X4O2)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold (2 of 2 routes forgeable)"
+    },
+    {
+      "capability": "clawback",
+      "path": [
+        "SAC admin M0 MGUSD Minter Gateway CCPGO…YJME",
+        "Admin → upgrade (replaces the contract code)",
+        "held by GDJTP…X4O2",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GDJTP…X4O2)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold (3 of 3 routes forgeable)"
+    }
+  ]
+}

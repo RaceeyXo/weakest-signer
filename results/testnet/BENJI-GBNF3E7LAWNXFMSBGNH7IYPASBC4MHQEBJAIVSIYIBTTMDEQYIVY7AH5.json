@@ -1,0 +1,94 @@
+{
+  "schema": "weakest-signer/report/v1",
+  "subject": "BENJI:GBNF3E7LAWNXFMSBGNH7IYPASBC4MHQEBJAIVSIYIBTTMDEQYIVY7AH5",
+  "network": "testnet",
+  "scannedLedger": 6368808,
+  "sacContractId": "CB46QRGB6RXSH45EPVUHXLLLB22CYIW4NMCNNPFJPV2WVS6SF3V3HVTF",
+  "sacAdmin": {
+    "kind": "account",
+    "id": "GBNF3E7LAWNXFMSBGNH7IYPASBC4MHQEBJAIVSIYIBTTMDEQYIVY7AH5"
+  },
+  "verdict": "EXPOSED",
+  "findings": [
+    {
+      "capability": "take_over_issuer",
+      "path": [
+        "issuer GBNF3…7AH5",
+        "high threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GBNF3…7AH5)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the high threshold"
+    },
+    {
+      "capability": "mint",
+      "path": [
+        "issuer GBNF3…7AH5",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GBNF3…7AH5)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+    },
+    {
+      "capability": "freeze",
+      "path": [
+        "issuer GBNF3…7AH5",
+        "low threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GBNF3…7AH5)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the low threshold"
+    },
+    {
+      "capability": "clawback",
+      "path": [
+        "issuer GBNF3…7AH5",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GBNF3…7AH5)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+    },
+    {
+      "capability": "mint",
+      "path": [
+        "SAC admin = issuer GBNF3…7AH5",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GBNF3…7AH5)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+    },
+    {
+      "capability": "change_sac_admin",
+      "path": [
+        "SAC admin = issuer GBNF3…7AH5",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GBNF3…7AH5)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+    },
+    {
+      "capability": "freeze",
+      "path": [
+        "SAC admin = issuer GBNF3…7AH5",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GBNF3…7AH5)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+    },
+    {
+      "capability": "clawback",
+      "path": [
+        "SAC admin = issuer GBNF3…7AH5",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GBNF3…7AH5)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+    }
+  ]
+}

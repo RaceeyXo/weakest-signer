@@ -1,0 +1,59 @@
+{
+  "schema": "weakest-signer/report/v1",
+  "subject": "WSED:GB7JCUO3KNGSHSN6S3IAIHU44XNPXXGYQWQ7SLD7HSE35IUXR4ZSZG4P",
+  "network": "testnet",
+  "scannedLedger": 6368808,
+  "sacContractId": "CC2FP3CMQYBEDCDOWK5DWJ2YDTW3U62NP7EX2UW5G3P4ZIPWVAHPB2TC",
+  "sacAdmin": {
+    "kind": "smart_account",
+    "id": "CCOT3IRVKULBMCNXUIZEFSB34VY6JB4ZOJXPZAM3YD6653T6MMUKXQ6W",
+    "detail": "wasm f9681a9a6fda39abdc97525dc447d12310faf855a7b4b3ab4682ae60442ad210"
+  },
+  "verdict": "EXPOSED",
+  "findings": [
+    {
+      "capability": "take_over_issuer",
+      "path": [
+        "issuer GB7JC…ZG4P",
+        "high threshold needs weight 1",
+        "quantum-vulnerable weight 0 of 0"
+      ],
+      "forgeable": "no",
+      "reason": "issuer is locked at the high threshold: no set of signers can reach it"
+    },
+    {
+      "capability": "mint",
+      "path": [
+        "issuer GB7JC…ZG4P",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 0 of 0"
+      ],
+      "forgeable": "no",
+      "reason": "issuer is locked at the med threshold: no set of signers can reach it"
+    },
+    {
+      "capability": "mint",
+      "path": [
+        "smart account CCOT3…XQ6W",
+        "rule 0 \"ed-admin\"",
+        "held by GATZR…KCGI",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GATZR…KCGI)"
+      ],
+      "forgeable": "yes",
+      "reason": "Smart account: every signer of rule 0 \"ed-admin\" is quantum-vulnerable (1 of 1 applicable rules)"
+    },
+    {
+      "capability": "change_sac_admin",
+      "path": [
+        "smart account CCOT3…XQ6W",
+        "rule 0 \"ed-admin\"",
+        "held by GATZR…KCGI",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GATZR…KCGI)"
+      ],
+      "forgeable": "yes",
+      "reason": "Smart account: every signer of rule 0 \"ed-admin\" is quantum-vulnerable (1 of 1 applicable rules)"
+    }
+  ]
+}

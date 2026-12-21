@@ -1,0 +1,33 @@
+{
+  "schema": "weakest-signer/report/v1",
+  "subject": "yUSDC:GC5PIYP4LNXR4AAY2UBQIN5KPMSS3HEP6RNNAMDPJATVDKJVQETHA6WN",
+  "network": "testnet",
+  "scannedLedger": 6368808,
+  "sacContractId": "CAVH45BDRPY5PN24Q3UZGZQAVCZ3FB27XIIQ4XLSUKVLMHUS2H3FVPVM",
+  "sacAdmin": {
+    "kind": "none"
+  },
+  "verdict": "EXPOSED",
+  "findings": [
+    {
+      "capability": "take_over_issuer",
+      "path": [
+        "issuer GC5PI…A6WN",
+        "high threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GC5PI…A6WN)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the high threshold"
+    },
+    {
+      "capability": "mint",
+      "path": [
+        "issuer GC5PI…A6WN",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GC5PI…A6WN)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+    }
+  ]
+}

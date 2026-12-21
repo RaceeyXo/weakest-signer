@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { parseAssetList, renderTable, reportFileName, type BatchRow } from './batch.js';
 import { keyFromSeed, newScannerKey, scannerId, signAttestation } from './attest.js';
 import { network } from './network.js';
@@ -75,7 +75,7 @@ async function main(argv: string[]): Promise<void> {
       const table = renderTable(rows);
       writeFileSync(
         join(out, 'README.md'),
-        `# Weakest Signer scan: ${net.name}\n\nScanned ${new Date().toISOString().slice(0, 10)} from \`${file}\`. ` +
+        `# Weakest Signer scan: ${net.name}\n\nScanned ${new Date().toISOString().slice(0, 10)} from \`${relative(out, file)}\` (path relative to this folder). ` +
           `One JSON report per asset in this folder.\n\n${table}`,
       );
       console.log(table);

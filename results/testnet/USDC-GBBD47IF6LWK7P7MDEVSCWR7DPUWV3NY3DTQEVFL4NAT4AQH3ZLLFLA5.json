@@ -1,0 +1,81 @@
+{
+  "schema": "weakest-signer/report/v1",
+  "subject": "USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+  "network": "testnet",
+  "scannedLedger": 6368808,
+  "sacContractId": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  "sacAdmin": {
+    "kind": "managed",
+    "id": "CCELIKMY7RQ3BQERWSOQHLIVYC5E3UHLTLDYIO2NVS5XGFEXYER5UWSB",
+    "detail": "Circle FiatTokenAdmin"
+  },
+  "verdict": "EXPOSED",
+  "findings": [
+    {
+      "capability": "take_over_issuer",
+      "path": [
+        "issuer GBBD4…FLA5",
+        "high threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GBBD4…FLA5)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the high threshold"
+    },
+    {
+      "capability": "mint",
+      "path": [
+        "issuer GBBD4…FLA5",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GBBD4…FLA5)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+    },
+    {
+      "capability": "freeze",
+      "path": [
+        "issuer GBBD4…FLA5",
+        "low threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GBBD4…FLA5)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the low threshold"
+    },
+    {
+      "capability": "mint",
+      "path": [
+        "SAC admin Circle FiatTokenAdmin CCELI…UWSB",
+        "role \"admin\" → upgrade (replaces the contract code)",
+        "held by GBPC3…OL7C",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GBPC3…OL7C)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold (3 of 5 routes forgeable)"
+    },
+    {
+      "capability": "change_sac_admin",
+      "path": [
+        "SAC admin Circle FiatTokenAdmin CCELI…UWSB",
+        "role \"admin\" → upgrade (replaces the contract code)",
+        "held by GBPC3…OL7C",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GBPC3…OL7C)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold (1 of 1 routes forgeable)"
+    },
+    {
+      "capability": "freeze",
+      "path": [
+        "SAC admin Circle FiatTokenAdmin CCELI…UWSB",
+        "role \"admin\" → upgrade (replaces the contract code)",
+        "held by GBPC3…OL7C",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GBPC3…OL7C)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold (3 of 3 routes forgeable)"
+    }
+  ]
+}

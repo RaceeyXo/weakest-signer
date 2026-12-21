@@ -1,0 +1,87 @@
+{
+  "schema": "weakest-signer/report/v1",
+  "subject": "TMGUSD:GDXJH6TORV455DKNK6QLZL3CDNOOPPB72ECHWT4S2V4BC6V6GFQYW6C3",
+  "network": "testnet",
+  "scannedLedger": 6368808,
+  "sacContractId": "CBLXH4K6TFNAEF3ON25DWGW33N7JSQT7BDLXGJTE4BFMLUA2ULLNDEOE",
+  "sacAdmin": {
+    "kind": "contract",
+    "id": "CD6D6ILNY2V4HEVPX7SPUDWKHKGSKFRSSMSDJXUGACQIRRN2IPG7B3I3",
+    "detail": "SAC admin is a contract (wasm dff84c2723ec…) with no known profile and not a recognised smart account; its rules are not traced"
+  },
+  "verdict": "EXPOSED",
+  "findings": [
+    {
+      "capability": "take_over_issuer",
+      "path": [
+        "issuer GDXJH…W6C3",
+        "high threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GDXJH…W6C3)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the high threshold"
+    },
+    {
+      "capability": "mint",
+      "path": [
+        "issuer GDXJH…W6C3",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GDXJH…W6C3)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+    },
+    {
+      "capability": "freeze",
+      "path": [
+        "issuer GDXJH…W6C3",
+        "low threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GDXJH…W6C3)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the low threshold"
+    },
+    {
+      "capability": "clawback",
+      "path": [
+        "issuer GDXJH…W6C3",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GDXJH…W6C3)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold"
+    },
+    {
+      "capability": "mint",
+      "path": [
+        "SAC admin contract CD6D6…B3I3"
+      ],
+      "forgeable": "unknown",
+      "reason": "SAC admin is a contract (wasm dff84c2723ec…) with no known profile and not a recognised smart account; its rules are not traced"
+    },
+    {
+      "capability": "change_sac_admin",
+      "path": [
+        "SAC admin contract CD6D6…B3I3"
+      ],
+      "forgeable": "unknown",
+      "reason": "SAC admin is a contract (wasm dff84c2723ec…) with no known profile and not a recognised smart account; its rules are not traced"
+    },
+    {
+      "capability": "freeze",
+      "path": [
+        "SAC admin contract CD6D6…B3I3"
+      ],
+      "forgeable": "unknown",
+      "reason": "SAC admin is a contract (wasm dff84c2723ec…) with no known profile and not a recognised smart account; its rules are not traced"
+    },
+    {
+      "capability": "clawback",
+      "path": [
+        "SAC admin contract CD6D6…B3I3"
+      ],
+      "forgeable": "unknown",
+      "reason": "SAC admin is a contract (wasm dff84c2723ec…) with no known profile and not a recognised smart account; its rules are not traced"
+    }
+  ]
+}
