@@ -1,0 +1,17 @@
+{
+  "name": "@weakest-signer/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Static page: scan a Stellar asset in the browser and show its on-chain attestation",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p . && vite build",
+    "preview": "vite preview"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}

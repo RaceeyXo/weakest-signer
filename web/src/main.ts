@@ -1,0 +1,227 @@
+import { rpc } from '@stellar/stellar-sdk';
+import { fromHex, sha256Web } from '../../scanner/src/hex.js';
+import { NETWORKS } from '../../scanner/src/network.js';
+import { checkVerdict, readAttestation, verdictName, type AttestationRead } from '../../scanner/src/registry.js';
+import { parseSubject, scanAsset } from '../../scanner/src/scan.js';
+import { buildTrees, type TreeNode } from '../../scanner/src/tree.js';
+import type { Capability, Forgeable, Report, SacAdminSummary, Verdict } from '../../scanner/src/types.js';
+import { EXAMPLES, EXPLORER, MAX_AGE_LEDGERS, REGISTRY_ID, SCANNER_ID } from './config.js';
+
+const net = NETWORKS.testnet;
+
+/** Builds DOM with textContent only: nothing read from chain is parsed as HTML. */
+function h(tag: string, attrs: Record<string, string> = {}, ...children: (Node | string | null | undefined)[]): HTMLElement {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  for (const c of children) if (c !== null && c !== undefined) el.append(c);
+  return el;
+}
+
+const short = (id: string) => (id.length > 12 ? `${id.slice(0, 5)}…${id.slice(-4)}` : id);
+
+function idLink(id: string): HTMLElement {
+  const kind = id.startsWith('C') ? 'contract' : 'account';
+  return h('a', { href: `${EXPLORER}/${kind}/${id}`, title: id, target: '_blank', rel: 'noopener' }, short(id));
+}
+
+const CAPABILITY_LABEL: Record<Capability, string> = {
+  take_over_issuer: 'Take over the issuer account',
+  mint: 'Mint new supply',
+  freeze: 'Freeze holders',
+  clawback: 'Claw back balances',
+  change_sac_admin: 'Replace the SAC admin',
+};
+
+const FORGEABLE_LABEL: Record<Forgeable, string> = {
+  yes: 'quantum-forgeable',
+  unknown: 'not fully traced',
+  no: 'closed',
+};
+
+const VERDICT_TEXT: Record<Verdict, string> = {
+  EXPOSED: 'At least one capability can be exercised with keys a quantum computer could forge.',
+  UNKNOWN: 'Nothing forgeable was found, but part of the authority could not be fully traced, so it is not called SAFE.',
+  SAFE: 'Every route needs a key that Shor’s algorithm cannot forge.',
+};
+
+function badge(f: Forgeable): HTMLElement {
+  return h('span', { class: `badge f-${f}` }, FORGEABLE_LABEL[f]);
+}
+
+function renderNode(node: TreeNode): HTMLElement {
+  const li = h('li', {}, h('span', { class: 'step' }, node.label));
+  for (const o of node.outcomes) li.append(h('div', { class: 'outcome' }, badge(o.forgeable), ' ', h('span', { class: 'reason' }, o.reason)));
+  if (node.children.length > 0) li.append(h('ul', {}, ...node.children.map(renderNode)));
+  return li;
+}
+
+function describeAdmin(a: SacAdminSummary): (Node | string)[] {
+  switch (a.kind) {
+    case 'none':
+      return ['No SAC deployed: only the classic issuer path exists.'];
+    case 'account':
+      return ['Account ', idLink(a.id!), '.'];
+    case 'managed':
+      return ['Contract ', idLink(a.id!), `, traced as ${a.detail}.`];
+    case 'smart_account':
+      return ['Smart account ', idLink(a.id!), ` (${(a.detail ?? '').slice(0, 17)}…), rules traced.`];
+    case 'contract':
+      return ['Contract ', idLink(a.id!), `: ${a.detail ?? 'not traced'}.`];
+    case 'unreadable':
+      return [`Could not be read: ${a.detail ?? 'unknown error'}.`];
+  }
+}
+
+function renderAttestation(read: AttestationRead, report: Report): HTMLElement {
+  const box = h('section', { class: 'attestation' }, h('h3', {}, 'On-chain attestation'));
+  box.append(
+    h(
+      'p',
+      { class: 'muted' },
+      'Registry ',
+      idLink(REGISTRY_ID),
+      `, scanner ${SCANNER_ID.slice(0, 8)}… (ML-DSA-65 signature verified by the contract when it was recorded).`,
+    ),
+  );
+  if (read.kind === 'unreadable') {
+    box.append(h('p', {}, `Could not read the registry: ${read.reason}`));
+    return box;
+  }
+  const att = read.kind === 'found' ? read.attestation : undefined;
+  const check = checkVerdict(att, report.scannedLedger, MAX_AGE_LEDGERS);
+  const checkName = verdictName(check) ?? `code ${check}`;
+  if (!att) {
+    box.append(h('p', {}, `No attestation from this scanner yet, so check() returns ${checkName} (${check}).`));
+    return box;
+  }
+  const attested = verdictName(att.verdict) ?? `code ${att.verdict}`;
+  const age = report.scannedLedger - att.scannedLedger;
+  const dl = h(
+    'dl',
+    {},
+    h('dt', {}, 'Attested verdict'),
+    h('dd', {}, h('span', { class: `verdict-chip v-${attested}` }, attested)),
+    h('dt', {}, 'Scanned at ledger'),
+    h('dd', {}, `${att.scannedLedger} (${age} ledgers before this scan)`),
+    h('dt', {}, `check(max_age ${MAX_AGE_LEDGERS})`),
+    h('dd', {}, `${checkName} (${check})`, age > MAX_AGE_LEDGERS ? ': the attestation is older than max_age' : ''),
+    h('dt', {}, 'Report hash'),
+    h('dd', {}, h('code', {}, att.reportHash)),
+  );
+  box.append(dl);
+  if (attested !== report.verdict) {
+    box.append(h('p', { class: 'warn' }, `The live scan says ${report.verdict} but the attestation says ${attested}: authority changed since it was attested, or the scanner improved.`));
+  }
+  return box;
+}
+
+function renderReport(report: Report, attestation: AttestationRead): HTMLElement {
+  const [code, issuer] = report.subject.split(':') as [string, string];
+  const trees = buildTrees(report.findings);
+  const json = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+  const download = h('a', { href: URL.createObjectURL(json), download: `${code}-${issuer}.json` }, 'Download JSON report');
+
+  return h(
+    'div',
+    {},
+    h(
+      'div',
+      { class: `verdict v-${report.verdict}` },
+      h('span', { class: 'verdict-word' }, report.verdict),
+      h('span', {}, VERDICT_TEXT[report.verdict]),
+    ),
+    h(
+      'dl',
+      { class: 'facts' },
+      h('dt', {}, 'Asset'),
+      h('dd', {}, `${code} issued by `, idLink(issuer)),
+      h('dt', {}, 'SAC'),
+      h('dd', {}, idLink(report.sacContractId)),
+      h('dt', {}, 'SAC admin'),
+      h('dd', {}, ...describeAdmin(report.sacAdmin)),
+      h('dt', {}, 'Ledger'),
+      h('dd', {}, `${report.scannedLedger} on ${report.network}`),
+    ),
+    h('h2', {}, 'Authority paths'),
+    h('p', { class: 'muted' }, 'Each capability lists every route to it. A route is forgeable when every key it needs is quantum-vulnerable.'),
+    ...trees.map((t) => {
+      const d = h(
+        'details',
+        { class: `cap f-${t.forgeable}` },
+        h('summary', {}, h('span', { class: 'cap-name' }, CAPABILITY_LABEL[t.capability]), ' ', badge(t.forgeable)),
+        h('ul', { class: 'tree' }, ...t.roots.map(renderNode)),
+      );
+      if (t.forgeable !== 'no') d.setAttribute('open', '');
+      return d;
+    }),
+    renderAttestation(attestation, report),
+    h('p', {}, download),
+  );
+}
+
+const form = document.getElementById('scan-form') as HTMLFormElement;
+const input = document.getElementById('subject') as HTMLInputElement;
+const button = document.getElementById('scan-button') as HTMLButtonElement;
+const status = document.getElementById('status')!;
+const result = document.getElementById('result')!;
+
+let run = 0;
+async function scan(raw: string): Promise<void> {
+  const mine = ++run;
+  const text = raw.trim();
+  result.hidden = true;
+  result.replaceChildren();
+  let subject;
+  try {
+    subject = parseSubject(text);
+  } catch (err) {
+    status.textContent = err instanceof Error ? err.message : String(err);
+    return;
+  }
+  if (decodeURIComponent(location.hash.slice(1)) !== text) history.replaceState(null, '', `#${text}`);
+  button.disabled = true;
+  status.textContent = `Scanning ${subject.code}… (issuer, SAC admin, and every contract and key behind it)`;
+  try {
+    const server = new rpc.Server(net.rpcUrl);
+    const [report, attestation] = await Promise.all([
+      scanAsset(subject, net),
+      sha256Web(text).then((s) => readAttestation(server, REGISTRY_ID, fromHex(SCANNER_ID), s)),
+    ]);
+    if (mine !== run) return;
+    result.replaceChildren(renderReport(report, attestation));
+    result.hidden = false;
+    status.textContent = '';
+  } catch (err) {
+    if (mine !== run) return;
+    status.textContent = `Scan failed: ${err instanceof Error ? err.message : String(err)}. Check the issuer exists on testnet.`;
+  } finally {
+    if (mine === run) button.disabled = false;
+  }
+}
+
+const examples = document.getElementById('examples')!;
+examples.append('Try: ');
+for (const ex of EXAMPLES) {
+  const b = h('button', { type: 'button', class: 'example' }, ex.label);
+  b.addEventListener('click', () => {
+    input.value = ex.subject;
+    void scan(ex.subject);
+  });
+  examples.append(b, ' ');
+}
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  void scan(input.value);
+});
+
+// A link like #CODE:ISSUER scans on load, and when only the hash changes.
+function scanFromHash(): void {
+  const fromHash = decodeURIComponent(location.hash.slice(1));
+  if (fromHash && fromHash !== input.value.trim()) {
+    input.value = fromHash;
+    void scan(fromHash);
+  }
+}
+window.addEventListener('hashchange', scanFromHash);
+scanFromHash();
