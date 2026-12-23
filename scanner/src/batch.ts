@@ -2,6 +2,7 @@
  * Batch scanning helpers: parse an asset list, summarise reports and render
  * them as a Markdown table. Pure; the CLI does the network and file work.
  */
+import { describeKeyCount } from './keycount.js';
 import type { Capability, Report } from './types.js';
 
 export interface ListedAsset {
@@ -76,25 +77,29 @@ export function describeAdmin(report: Report): string {
   }
 }
 
+export function keysToMint(report: Report): string {
+  return report.keyCounts.mint ? describeKeyCount(report.keyCounts.mint) : 'not known';
+}
+
 export type BatchRow = { asset: ListedAsset; report: Report } | { asset: ListedAsset; error: string };
 
 const cell = (s: string) => s.replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
 export function renderTable(rows: BatchRow[]): string {
   const lines = [
-    '| Asset | Label | Verdict | SAC admin | Forgeable | Unknown | Ledger |',
-    '|---|---|---|---|---|---|---|',
+    '| Asset | Label | Keys to mint | Quantum verdict | SAC admin | Forgeable | Unknown | Ledger |',
+    '|---|---|---|---|---|---|---|---|',
   ];
   for (const row of rows) {
     const [code, issuer] = row.asset.subject.split(':');
     const asset = `\`${code}:${short(issuer ?? '')}\``;
     if ('error' in row) {
-      lines.push(`| ${asset} | ${cell(row.asset.label)} | not scanned | | | ${cell(row.error)} | |`);
+      lines.push(`| ${asset} | ${cell(row.asset.label)} | | not scanned | | | ${cell(row.error)} | |`);
       continue;
     }
     const s = summariseReport(row.report);
     lines.push(
-      `| ${asset} | ${cell(row.asset.label)} | **${row.report.verdict}** | ${cell(describeAdmin(row.report))} | ` +
+      `| ${asset} | ${cell(row.asset.label)} | ${keysToMint(row.report)} | **${row.report.verdict}** | ${cell(describeAdmin(row.report))} | ` +
         `${s.forgeable.join(', ') || '—'} | ${s.unknown.join(', ') || '—'} | ${row.report.scannedLedger} |`,
     );
   }

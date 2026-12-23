@@ -1,4 +1,5 @@
 import { analyseAsset } from './authority.js';
+import { analyseKeyCounts } from './keycount.js';
 import { latestLedger, loadAccount } from './horizon.js';
 import type { NetworkConfig } from './network.js';
 import { rpc } from '@stellar/stellar-sdk';
@@ -27,7 +28,7 @@ export async function scanAsset(subject: AssetSubject, net: NetworkConfig): Prom
 
   const { verdict, findings } = analyseAsset(issuer, sacAdmin, sacId);
   return {
-    schema: 'weakest-signer/report/v1',
+    schema: 'weakest-signer/report/v2',
     subject: `${subject.code}:${subject.issuer}`,
     network: net.name,
     scannedLedger: ledger,
@@ -35,6 +36,7 @@ export async function scanAsset(subject: AssetSubject, net: NetworkConfig): Prom
     sacAdmin: summariseAdmin(sacAdmin),
     verdict,
     findings,
+    keyCounts: analyseKeyCounts(issuer, sacAdmin, sacId),
   };
 }
 

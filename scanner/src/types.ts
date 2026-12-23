@@ -53,8 +53,9 @@ export type AccountSigner =
   /**
    * Signer::External(verifier, key). `scheme` is set only when the verifier's
    * wasm hash is pinned; an unpinned verifier is never trusted by name.
+   * `key` identifies the public key, so the same key is counted once.
    */
-  | { kind: 'external'; verifier: string; wasmHash?: string; scheme?: VerifierScheme };
+  | { kind: 'external'; verifier: string; wasmHash?: string; scheme?: VerifierScheme; key?: string };
 
 /** Which calls a context rule may authorise. */
 export type RuleContext =
@@ -173,7 +174,7 @@ export interface AssetSubject {
 }
 
 export interface Report {
-  schema: 'weakest-signer/report/v1';
+  schema: 'weakest-signer/report/v2';
   /** `CODE:ISSUER` for an asset. */
   subject: string;
   network: string;
@@ -183,6 +184,20 @@ export interface Report {
   sacAdmin: SacAdminSummary;
   verdict: Verdict;
   findings: Finding[];
+  /** Fewest stolen keys that are enough for each capability. */
+  keyCounts: Partial<Record<Capability, KeyCount>>;
+}
+
+/**
+ * The smallest number of distinct keys whose theft is enough. `min` and `max`
+ * differ when part of the authority is untraced. `null` means no set of keys
+ * is enough: for `max`, going by what was traced; for `min`, in any case.
+ */
+export interface KeyCount {
+  min: number | null;
+  max: number | null;
+  /** One set of `max` keys that is enough. */
+  keys: string[];
 }
 
 export interface SacAdminSummary {

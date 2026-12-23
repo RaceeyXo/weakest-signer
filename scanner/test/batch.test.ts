@@ -5,7 +5,7 @@ import type { Finding, Report } from '../src/types.js';
 const ISSUER = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
 const f = (capability: Finding['capability'], forgeable: Finding['forgeable']): Finding => ({ capability, forgeable, path: [], reason: '' });
 const report = (over: Partial<Report> = {}): Report => ({
-  schema: 'weakest-signer/report/v1',
+  schema: 'weakest-signer/report/v2',
   subject: `USDC:${ISSUER}`,
   network: 'testnet',
   scannedLedger: 42,
@@ -13,6 +13,7 @@ const report = (over: Partial<Report> = {}): Report => ({
   sacAdmin: { kind: 'none' },
   verdict: 'EXPOSED',
   findings: [],
+  keyCounts: { mint: { min: 2, max: 2, keys: ['GA', 'GB'] } },
   ...over,
 });
 
@@ -46,8 +47,8 @@ describe('renderTable', () => {
       { asset: { subject: `USDC:${ISSUER}`, label: 'Circle', line: 1 }, report: report({ findings: [f('mint', 'yes')] }) },
       { asset: { subject: `EURC:${ISSUER}`, label: 'a | b', line: 2 }, error: 'Horizon 404' },
     ]);
-    expect(t).toContain('| `USDC:GBBD…FLA5` | Circle | **EXPOSED** | no SAC deployed | mint | — | 42 |');
-    expect(t).toContain('| `EURC:GBBD…FLA5` | a \\| b | not scanned |');
+    expect(t).toContain('| `USDC:GBBD…FLA5` | Circle | 2 keys | **EXPOSED** | no SAC deployed | mint | — | 42 |');
+    expect(t).toContain('| `EURC:GBBD…FLA5` | a \\| b | | not scanned |');
     expect(t).not.toMatch(/EURC.*(SAFE|EXPOSED|UNKNOWN)/);
   });
 

@@ -11,15 +11,20 @@
  * malformed makes the whole account untraced: a partial rule set could hide
  * the one rule an attacker would use.
  */
-import { toHex } from './hex.js';
-import { Address, Contract, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { fromHex, toHex } from './hex.js';
+import { Address, Contract, StrKey, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { holderOf } from './profiles.js';
 import { describeError, type LedgerEntryReader } from './sac.js';
-import type { AccountSigner, ContextRule, RuleContext, SmartAccount } from './types.js';
+import type { AccountSigner, ContextRule, RuleContext, SmartAccount, VerifierScheme } from './types.js';
 import { VERIFIERS, type PinnedVerifier } from './verifiers.js';
 
 /** More rule ids than this and we stop: the read would be incomplete. */
 export const MAX_RULE_IDS = 64;
+
+/** An Ed25519 key gets its G-address, so it matches the same key used as a classic signer. */
+function keyId(hex: string, scheme: VerifierScheme | undefined): string {
+  return scheme === 'ed25519' && hex.length === 64 ? StrKey.encodeEd25519PublicKey(fromHex(hex)) : hex;
+}
 
 type Mismatch = { mismatch: string };
 const isMismatch = (x: unknown): x is Mismatch => typeof x === 'object' && x !== null && 'mismatch' in x;
@@ -78,13 +83,15 @@ export function parseRuleEntry(id: number, val: xdr.ScVal): RawRule | Mismatch {
   }
 }
 
-export type RawSigner = { kind: 'delegated'; address: string } | { kind: 'external'; verifier: string };
+export type RawSigner = { kind: 'delegated'; address: string } | { kind: 'external'; verifier: string; key?: string };
 
 export function parseSignerEntry(id: number, val: xdr.ScVal): RawSigner | Mismatch {
   try {
     const s = (scValToNative(val) as { signer?: unknown }).signer;
     if (Array.isArray(s) && s[0] === 'Delegated' && typeof s[1] === 'string') return { kind: 'delegated', address: s[1] };
-    if (Array.isArray(s) && s[0] === 'External' && typeof s[1] === 'string') return { kind: 'external', verifier: s[1] };
+    if (Array.isArray(s) && s[0] === 'External' && typeof s[1] === 'string') {
+      return { kind: 'external', verifier: s[1], ...(s[2] instanceof Uint8Array ? { key: toHex(s[2]) } : {}) };
+    }
     return { mismatch: `signer ${id} is malformed` };
   } catch (err) {
     return { mismatch: `signer ${id}: ${describeError(err)}` };
@@ -192,7 +199,7 @@ export async function readSmartAccount(
       if (s.kind === 'delegated') return { kind: 'delegated', holder: holderOf(s.address) };
       const hash = hashes.get(s.verifier);
       const pinned = hash ? verifiers[hash] : undefined;
-      return { kind: 'external', verifier: s.verifier, ...(hash ? { wasmHash: hash } : {}), ...(pinned ? { scheme: pinned.scheme } : {}) };
+      return { kind: 'external', verifier: s.verifier, ...(s.key ? { key: keyId(s.key, pinned?.scheme) } : {}), ...(hash ? { wasmHash: hash } : {}), ...(pinned ? { scheme: pinned.scheme } : {}) };
     };
     const rules: ContextRule[] = raw.map((r) => ({
       id: r.id,

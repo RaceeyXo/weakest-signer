@@ -98,7 +98,7 @@ describe('reading an OpenZeppelin smart account', () => {
   it('does not trust a verifier whose wasm hash is not pinned', async () => {
     const r = await readSmartAccount(fullLedger(), ACCOUNT, 'aa'.repeat(32), instanceKeys(2, 2), 123, {});
     if (isMismatch(r)) throw new Error(r.mismatch);
-    expect(r.rules[0]!.signers[0]).toEqual({ kind: 'external', verifier: MLDSA_VERIFIER, wasmHash: MLDSA_HASH });
+    expect(r.rules[0]!.signers[0]).toEqual({ kind: 'external', verifier: MLDSA_VERIFIER, wasmHash: MLDSA_HASH, key: expect.any(String) });
   });
 
   it('an incomplete read leaves the account untraced', async () => {

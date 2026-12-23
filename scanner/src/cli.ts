@@ -4,10 +4,12 @@ import { dirname, join, relative } from 'node:path';
 import { parseAssetList, renderTable, reportFileName, type BatchRow } from './batch.js';
 import { keyFromSeed, newScannerKey, scannerId, signAttestation } from './attest.js';
 import { migrationPlan, renderPlan } from './migrate.js';
+import { describeKeyCount, explainKeyCount } from './keycount.js';
 import { network } from './network.js';
 import { networkId, reportHash, subjectHash, toHex } from './report.js';
 import { parseSubject, scanAsset } from './scan.js';
 import { registerScanner, submitAttestation } from './submit.js';
+import { CAPABILITY_ORDER } from './tree.js';
 import { VERDICT_CODE, type Report } from './types.js';
 
 const KEY_PATH = process.env.WS_KEY_PATH ?? '.weakest-signer/scanner.key';
@@ -31,7 +33,18 @@ function loadKey() {
 function print(report: Report): void {
   console.log(`\n${report.subject}  (${report.network}, ledger ${report.scannedLedger})`);
   console.log(`SAC ${report.sacContractId}`);
-  console.log(`\nVerdict: ${report.verdict}\n`);
+  const mint = report.keyCounts.mint;
+  if (mint) {
+    console.log(`\nHow many stolen keys does it take to print this token?  ${describeKeyCount(mint)}`);
+    console.log(explainKeyCount(mint));
+    for (const k of mint.keys) console.log(`  └ ${k.length > 64 ? `${k.slice(0, 16)}… (${k.length / 2}-byte key)` : k}`);
+  }
+  console.log('\nKeys needed:');
+  for (const c of CAPABILITY_ORDER) {
+    const k = report.keyCounts[c];
+    if (k) console.log(`  ${c.padEnd(17)} ${describeKeyCount(k)}`);
+  }
+  console.log(`\nQuantum verdict: ${report.verdict}\n`);
   for (const f of report.findings) {
     const mark = f.forgeable === 'yes' ? 'FORGEABLE' : f.forgeable === 'unknown' ? 'UNKNOWN  ' : 'ok       ';
     console.log(`  ${mark} ${f.capability.padEnd(17)} ${f.reason}`);
@@ -123,7 +136,7 @@ async function main(argv: string[]): Promise<void> {
       return;
     }
     default:
-      console.log(`weakest-signer: find the keys a quantum computer could forge to control a Stellar asset
+      console.log(`weakest-signer: how many stolen keys does it take to print a Stellar token, and could a quantum computer forge them?
 
   scan     CODE:ISSUER [--network testnet|mainnet] [--json]
   scan-many FILE       scan every CODE:ISSUER in FILE; JSON reports + README table in results/<network>/
