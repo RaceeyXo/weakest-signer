@@ -71,6 +71,37 @@ Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hac
 
 **Why trust the verdict on chain?** The registry does not trust whoever submits the transaction. It verifies an ML-DSA-65 signature from a registered scanner key, so the attestation itself is post-quantum: a quantum attacker who forges the relayer's Ed25519 key still cannot forge a verdict. The signed message binds the network id, so a testnet verdict cannot be replayed on mainnet, and an older scan can never overwrite a newer one.
 
+## Demo: a lending pool that asks first
+
+`contracts/demo-pool` is an example of the registry's customer: a small lending pool that calls `check()` before it takes collateral. To see it work on testnet, from nothing, in about a minute (no keys, no CLI, nothing to build):
+
+```bash
+cd scanner && npm ci && npm run demo:pool
+```
+
+It issues two tokens that differ in one thing: LOCKED's issuer has given up its key, and WEAK's issuer still has one. The real scanner scans both, a new ML-DSA key signs the verdicts, the registry verifies them on chain, and a new pool that trusts that key decides. One run, on 23 December 2026:
+
+| Step | Result | Transaction |
+|---|---|---|
+| Remove LOCKED's only issuer key | | [`447464e6…`](https://stellar.expert/explorer/testnet/tx/447464e6d0cb49b5cc439bed475437a3bb65847d6e00aae017ed7662c32f1c59) |
+| Attest LOCKED | SAFE: no key can mint | [`29a0ad54…`](https://stellar.expert/explorer/testnet/tx/29a0ad54805eff6292bf5a67900a4330483992e39bb5f8b4564d6d0780728766) |
+| Attest WEAK | EXPOSED: 1 key can mint | [`554fa969…`](https://stellar.expert/explorer/testnet/tx/554fa969aa13e06e49133994d523c1a30f5e72067a6843f713e9f01956d26800) |
+| Deposit 1000 LOCKED | **accepted** | [`32ffb75c…`](https://stellar.expert/explorer/testnet/tx/32ffb75ce19fbc775b7912e094b3ce6455b7a0e6d995429e704c19243af9fd72) |
+| Borrow 500 XLM against it | **accepted** | [`b8074606…`](https://stellar.expert/explorer/testnet/tx/b807460692985fabf7e701e8c1427a0965457b4e464ba7630128f2e8be0f260e) |
+| Deposit 1000 WEAK | **refused**, `CollateralExposed` | [`9952f015…`](https://stellar.expert/explorer/testnet/tx/9952f01506e120d3a7afc85e696ef3de792fcd7a018fdd902d0c88317f16baa2) |
+| Deposit testnet USDC, never scanned by this key | **refused**, `CollateralUnknown` | simulated only |
+
+Pool [`CCA46VC2ZM6HSZB3OU44EQIHSIBN6QUUUBMMDA2S4GKKKMYZ6J7WSDJC`](https://stellar.expert/explorer/testnet/contract/CCA46VC2ZM6HSZB3OU44EQIHSIBN6QUUUBMMDA2S4GKKKMYZ6J7WSDJC), scanner `1b27deca…`, assets `LOCKED:GCVVZUWJHEDXGP4UIJ74KQAKXQK5724DTUQ5Y7HUM6RLBXVHF3CGNBKC` and `WEAK:GC5HHZVMNUSEMQCXEYOJGDZ2VAJTLW4B6DRO3QX7M5GJLABIQUSCOTLP`. A refused call normally stops in simulation; the script sends the WEAK deposit anyway so that there is a failed transaction to look at.
+
+What an integrator should copy from it:
+
+- **Derive, do not accept.** The caller names a classic asset (code and issuer); the pool computes the token contract and the attested subject from those. A verdict about one asset can never bring in another token.
+- **Unknown is a no.** Never scanned, undecided and too old are all refused.
+- **Check again when lending**, because a verdict can change after the deposit.
+- **Never gate the exit.** `repay` and `withdraw` ignore the verdict, so it cannot trap anyone's funds.
+
+It is not a real lending market: one unit of collateral counts as one unit of XLM, and there is no price feed, interest or liquidation. The scanner key is discarded when the script ends, so each run's verdicts run out after about 30 days (the pool's `max_age_ledgers`); run it again for a fresh pool. This scanner key is not the project scanner listed below.
+
 ## Status
 
 Last checked 23 December 2026. "Working" means it was run, not just written.
@@ -83,6 +114,7 @@ Last checked 23 December 2026. "Working" means it was run, not just written.
 | Attestation registry contract | Working: 10 tests against the real Soroban host function; deployed on testnet |
 | Reading SAC admin from RPC | Working on testnet: a contract admin, a smart-account admin and an undeployed SAC (`none`) all read correctly; unit tested |
 | Submitting attestations (`register`, `attest`) and reading them (`check`) | Working on testnet, end to end: tx hashes below |
+| Demo lending pool (`contracts/demo-pool`) | Working: 10 tests with the real registry and real ML-DSA signatures; run twice end to end on testnet with `npm run demo:pool`. A demonstration, not a lending market |
 | Rejections on chain | Tampered ML-DSA signature and unregistered scanner: rejected live on testnet (in simulation, so there is no failed tx). Replay of an older scan and wrong network: unit tested only |
 | Tracing role-gated admin contracts | Working for Circle `FiatTokenAdmin` (testnet USDC and EURC) and the M0 MGUSD Minter Gateway (testnet TMGUSD): unit tested and run live. Any other admin contract (e.g. USDT0, testnet PYUSD's admin) reports its findings as UNKNOWN with the wasm hash |
 | Tracing OpenZeppelin smart accounts | Working: unit tested, and run live on two testnet accounts (ML-DSA signer → UNKNOWN, Ed25519 signer → EXPOSED) |
@@ -272,8 +304,9 @@ npm run scan -- USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5 --
 npm run cli -- scan-many ../assets/testnet.txt --network testnet   # writes ../results/testnet unless --out is given
 
 npm run scan -- USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN --network mainnet   # STELLAR_RPC_URL picks another RPC
+npm run demo:pool                                                  # the lending pool demo, on testnet
 
-# contract
+# contracts
 cd ..
 cargo test
 stellar contract build
@@ -304,6 +337,7 @@ stellar contract invoke --id $REGISTRY_ID --network testnet --source relayer -- 
 
 ```
 contracts/attestation-registry/   Soroban contract (Rust) and the shared test vector
+contracts/demo-pool/              example consumer: a lending pool that refuses collateral that is not SAFE
 scanner/src/authority.ts          the analysis: pure functions, start here
 scanner/src/keycount.ts           fewest stolen keys per capability: pure functions
 scanner/src/attest.ts             ML-DSA-65 message format and signing
@@ -321,6 +355,7 @@ assets/                           the mainnet and testnet asset lists
 web/                              static page (Vite): scan in the browser, show the tree and the attestation
 results/                          committed batch results: README table and one JSON report per asset
 scanner/scripts/gen-vector.ts     regenerates the vector the Rust tests use
+scanner/scripts/pool-demo.ts      runs the whole story on testnet with throwaway keys
 docs/threat-model.md              what the verdict does and does not claim
 ```
 

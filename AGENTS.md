@@ -20,7 +20,7 @@ Read README.md first. This file is the working plan for the hackathon.
 ## Commands
 
 ```bash
-cd scanner && npm test && npx tsc --noEmit -p .
+cd scanner && npm test && npm run typecheck
 cargo test
 stellar contract build          # plain cargo needs STELLAR_CLI_VERSION set; use the CLI
 ```
@@ -51,7 +51,7 @@ stellar contract build          # plain cargo needs STELLAR_CLI_VERSION set; use
 - [x] A migration hint per finding: e.g. "close the issuer path, set SAC admin to an ML-DSA smart account" with the exact operations. (`Finding.remedy` set in `authority.ts`, rendered by `src/migrate.ts`; in `scan`, the page and the JSON reports. The lock command was run on a throwaway testnet issuer; the rest is not executed.)
 
 ### Day 9–10 (Dec 26–28): judges
-- [ ] Example consumer: a tiny contract (or test) showing a lending pool refusing collateral when `check() != 0`.
+- [x] Example consumer: `contracts/demo-pool` refuses collateral when `check() != 0`. `npm run demo:pool` runs it on testnet from nothing. If the pool contract changes, rebuild, run once with `-- --wasm FILE`, and update `POOL_WASM_HASH` in `scanner/scripts/pool-demo.ts`.
 - [ ] README: screenshots, contract ID, tx hashes, honest Status table. Optional 2-minute video.
 - [ ] Submit on DoraHacks.
 
