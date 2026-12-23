@@ -1,16 +1,29 @@
 # Weakest Signer
 
-**A wallet can be quantum-safe while the token inside it is not.**
+**How many stolen keys does it take to print this token?**
 
-Stellar Protocol 30 made post-quantum (ML-DSA) signatures verifiable in Soroban, and a wave of quantum-safe wallets followed. But a token's safety does not depend on the holder's wallet. It depends on whoever can **mint, freeze, claw back or take over** the asset, and today that is almost always a classic Ed25519 key, which a large quantum computer could forge.
+Every Stellar asset has someone who can **mint, freeze, claw back or take over** it. Weakest Signer follows that authority from the issuer account, through the Stellar Asset Contract admin and the contracts and smart accounts behind it, down to actual keys, and reports the smallest number of keys whose theft is enough.
 
-Weakest Signer traces every key that controls a Stellar asset, tells you which capabilities an attacker could exercise by forging only quantum-vulnerable signatures, and publishes the verdict **on chain, signed with ML-DSA-65 and verified by Soroban's own post-quantum host function**, so a lending pool or wallet can check an asset before accepting it.
+Real mainnet answers, 23 December 2026 ([all 12](results/mainnet/README.md)):
+
+| Asset | Stolen keys needed to mint | Forgeable by a quantum computer? |
+|---|---|---|
+| AQUA, SHX | **no key can** (issuer locked) | no |
+| EURC, yXLM | **2 keys** | yes |
+| USDC | **at most 2 keys** | yes |
+| BENJI, MGUSD | **1 key** | yes |
+| USDY, PYUSD | **at most 1 key** | yes |
+| USDT0 | **not known** (untraced admin contract) | not known |
+
+"At most" means part of the authority runs through something the scanner could not trace, so it might take fewer. These are on-chain signing keys: an issuer can split one key among several people off chain (MPC, hardware custody), which the ledger does not show. A low number is a question to ask the issuer, not proof of poor security.
+
+The second question is whether those keys survive a quantum computer. A wallet can be quantum-safe while the token inside it is not. Weakest Signer flags every capability reachable by forging only quantum-vulnerable signatures, and can publish that verdict **on chain, signed with ML-DSA-65 and verified by Soroban's own post-quantum host function** (Protocol 30), so a lending pool or wallet can check an asset before accepting it.
 
 Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit) (14–29 December 2026).
 
 ## Who it is for
 
-- **Lending and DeFi protocols** deciding which assets to accept as collateral: one `check()` call returns SAFE, EXPOSED or UNKNOWN.
+- **Lending and DeFi teams** deciding which assets to accept as collateral: how many keys stand between a thief and unlimited supply. On chain, one `check()` call returns the quantum verdict: SAFE, EXPOSED or UNKNOWN.
 - **Token and RWA issuers** preparing for Stellar's Quantum Preparedness Plan (classic-account post-quantum signers, Q1 2027): see exactly which key to migrate first.
 - **Auditors and wallets** who want a reproducible, signed record of an asset's authority graph.
 
@@ -46,7 +59,9 @@ Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hac
 | clawback | Clawback (needs `AUTH_CLAWBACK_ENABLED`) | medium | `clawback` |
 | change SAC admin | — | — | `set_admin` |
 
-**Verdicts.** `EXPOSED` if any capability is forgeable with Ed25519 alone. `UNKNOWN` if any path runs through something not traced. `SAFE` only when every path is closed. The scanner never reports SAFE over an unknown.
+**Key count.** For each capability the scanner builds an and/or formula over keys (signer weights and thresholds, role holders, smart-account rules) and searches for the smallest set of distinct keys that satisfies it (`scanner/src/keycount.ts`). The easiest route wins, a key shared by two roles counts once, and reaching a lower high threshold counts as a way past a higher medium one. Untraced parts are assumed useless for the upper bound and free for the lower bound, so an unknown never turns into an exact number. The key count is in the report, not in the on-chain attestation, which carries the quantum verdict and the report hash.
+
+**Quantum verdicts.** `EXPOSED` if any capability is forgeable with Ed25519 alone. `UNKNOWN` if any path runs through something not traced. `SAFE` only when every path is closed. The scanner never reports SAFE over an unknown.
 
 **Tracing contract admins.** When the SAC admin is a contract, the scanner follows it to the keys behind it:
 
@@ -58,10 +73,11 @@ Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hac
 
 ## Status
 
-Last checked 19 December 2026. "Working" means it was run, not just written.
+Last checked 23 December 2026. "Working" means it was run, not just written.
 
 | Part | State |
 |---|---|
+| Key count (fewest stolen keys per capability) | Working: unit tested, and run live on 12 mainnet and 15 testnet assets. Smart-account policies, unprofiled admin contracts and unpinned verifiers are untraced, so those counts are "at most" or "not known" |
 | Authority analysis (issuer + SAC admin as G-address) | Working: unit tested, and run live on testnet (outputs below) |
 | ML-DSA-65 signing, shared test vector with the contract | Working: tested in TypeScript and Rust, and verified on chain by the testnet `attest` calls below |
 | Attestation registry contract | Working: 10 tests against the real Soroban host function; deployed on testnet |
@@ -74,9 +90,9 @@ Last checked 19 December 2026. "Working" means it was run, not just written.
 | Smart-account policies (thresholds, spending limits) | Not traced: a rule with policies reports UNKNOWN |
 | SAFE through a contract admin | Deliberately never: needs reproducible-build verification of the admin's wasm |
 | Batch mode (`scan-many`) | Working: 15 testnet assets scanned, reports and table in [`results/testnet/`](results/testnet/README.md) |
-| Mainnet | Not run: this sandbox cannot reach a mainnet Horizon or RPC |
-| Web page (`web/`) | Working locally: built, and checked in headless Chromium against live testnet (USDC, TMGUSD, WSPQ, ARST, a malformed subject, a missing issuer). `.github/workflows/pages.yml` deploys it to GitHub Pages on every push to main; not live until Pages is enabled for the repo |
-| Migration hints | Working: every open or untraced finding carries a structured remedy, turned into an ordered plan with stellar-cli commands and role calls named from the admin contracts' sources. Printed by `scan`, shown on the page, stored in the JSON reports; unit tested. The steps themselves have not been executed against any asset |
+| Mainnet | Scanning works: 12 assets, reports in [`results/mainnet/`](results/mainnet/README.md). The registry is not deployed there, so there are no mainnet attestations |
+| Web page (`web/`) | Working locally: built, and checked in headless Chromium against live mainnet (USDC, AQUA, BENJI) and testnet (USDC, with its attestation). `.github/workflows/pages.yml` deploys it to GitHub Pages on every push to main; not live until Pages is enabled for the repo |
+| Migration hints | Working: every open or untraced finding carries a structured remedy, turned into an ordered plan with stellar-cli commands and role calls named from the admin contracts' sources. Printed by `scan`, shown on the page, stored in the JSON reports; unit tested. The issuer-lock command was run as printed on a throwaway 2-of-3 testnet issuer ([`c6bc0fd8…`](https://stellar.expert/explorer/testnet/tx/c6bc0fd8c137a70f5bfebee6ad559ad0359726bc10bf21d66cdcc8555cfec9eb)); the other steps have not been executed |
 | Reading attestations without a key | Working: the page and `src/registry.ts` read `Latest(scanner, subject)` straight from ledger storage and apply the same rule as `check`; unit tested and read live (USDC → EXPOSED, WSPQ → UNKNOWN, AQUA → none) |
 
 ## Testnet deployment
@@ -106,9 +122,10 @@ $ stellar contract invoke ... -- latest --scanner_id ef0d…80c7 --subject c884�
 
 ### Sample scan: testnet USDC
 
+The path analysis from a 21 December scan. Scans now print the key count above it.
+
 ```console
 $ npm run scan -- USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5 --network testnet
-npm run cli -- scan-many ../assets/testnet.txt --network testnet   # writes ../results/testnet unless --out is given
 
 USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5  (testnet, ledger 6339243)
 SAC CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA
@@ -198,9 +215,9 @@ Both attempts below were rejected by the deployed registry when simulated, and `
 - `attest` claiming SAFE for USDC with a random 3309-byte signature → `Error(Crypto, InvalidInput): [malformed signature, ML_DSA_65] … failed host function call: verify_sig_ml_dsa_65`
 - `attest` from an unregistered scanner id → `Error(Contract, #1)` (`UnknownScanner`)
 
-## Batch scan of testnet (21 Dec 2026)
+## Batch scan of testnet
 
-`npm run cli -- scan-many ../assets/testnet.txt --network testnet --out ../results/testnet` scanned 15 assets at ledger 6368808. Apart from our two fixtures, the issuers were picked as the most-held issuer of each code on testnet Horizon, so a label like "testnet EURC" says what the asset is called, not who runs it.
+`npm run cli -- scan-many ../assets/testnet.txt --network testnet --out ../results/testnet` scans 15 assets (last run 23 December 2026). Apart from our two fixtures, the issuers were picked as the most-held issuer of each code on testnet Horizon, so a label like "testnet EURC" says what the asset is called, not who runs it.
 
 - 14 of 15 are **EXPOSED**; the only exception is the WSPQ fixture (**UNKNOWN**, ML-DSA-only admin).
 - 5 assets (SRT, AQUA, USDT, BTC, BENJI) still have the issuer itself as SAC admin, so the issuer's Ed25519 signers reach every capability through both the classic and the SAC path.
@@ -211,7 +228,7 @@ Full table: [`results/testnet/README.md`](results/testnet/README.md); one JSON r
 
 ## Fresh attestations (21 Dec 2026)
 
-Re-attested with the current scanner (reports now carry remedies). Read back with the keyless reader at ledger ~6369070, `check(max_age 17280)` returns the attested verdict for all four.
+Attested with the 21 December scanner. Reports have since moved to schema v2 (they carry key counts), so a report produced today hashes differently from these. Read back with the keyless reader at ledger ~6369070, `check(max_age 17280)` returns the attested verdict for all four.
 
 | Asset | Verdict | `attest` tx |
 |---|---|---|
@@ -222,13 +239,18 @@ Re-attested with the current scanner (reports now carry remedies). Read back wit
 
 ## Migration plan
 
-For every path that is open or untraced, the scan says what would close it, in a safe order: role rotations and SAC-admin moves first, the irreversible issuer lock last, and information-only items (publish a reproducible build) after that. For testnet USDC it lists Circle's own two-step calls (`transfer_admin` / `accept_admin`, `transfer_ownership` / `accept_ownership`, `update_minter_asset_controller`, `update_blocklister`) and then `stellar tx new set-options --master-weight 0` for the issuer. For an OpenZeppelin smart account it names the rule and the `add_signer` / `remove_signer` calls. It is a checklist to review, not a script: none of it has been run against a real asset.
+For every path that is open or untraced, the scan says what would close it. Role rotations and SAC-admin moves come first, then the issuer account, where it gives two options:
+
+- **Wait for Stage 2** of Stellar's Quantum Preparedness Plan (SDF plans it for Q1 2027), then add a post-quantum signer to the existing issuer. The issuer stays usable.
+- **Lock the issuer for good**, only if it must never act again. All signers are removed in one transaction. Removing them one at a time strands a multisig issuer half way: on a 2-of-4 testnet account the fourth removal failed with `tx_bad_auth`, because the one key left could no longer meet the threshold.
+
+For testnet USDC it also lists Circle's own two-step calls (`transfer_admin` / `accept_admin`, `transfer_ownership` / `accept_ownership`, `update_minter_asset_controller`, `update_blocklister`). For an OpenZeppelin smart account it names the rule and the `add_signer` / `remove_signer` calls. It is a checklist to review, not a script: none of it has been run against a real asset.
 
 ## Web page
 
-`web/` is a static page that runs the scanner's own analysis code in the browser. Enter `CODE:ISSUER` and it scans live against testnet Horizon and RPC. It shows the verdict, each capability's authority paths as a tree, the migration plan, and the newest attestation from the project scanner in the registry, with what `check()` would return for it. Links of the form `#CODE:ISSUER` scan on open.
+`web/` is a static page that runs the scanner's own analysis code in the browser. Pick mainnet or testnet, enter `CODE:ISSUER` and it scans live. It leads with the number of stolen keys it takes to mint, then the quantum verdict, each capability's authority paths as a tree, the migration plan and, on testnet, the newest attestation from the project scanner in the registry, with what `check()` would return for it. Links of the form `#mainnet:CODE:ISSUER` (or `#CODE:ISSUER` for testnet) scan on open.
 
-![The page showing WSPQ: UNKNOWN, with its ML-DSA smart-account admin traced and the on-chain attestation](docs/img/web-wspq.png)
+![The page showing mainnet USDC: at most 2 stolen keys to mint, 1 to freeze](docs/img/web-usdc.png)
 
 ```bash
 cd scanner && npm ci && cd ../web && npm ci   # the page reuses scanner/node_modules
@@ -248,6 +270,8 @@ npm ci
 npm test
 npm run scan -- USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5 --network testnet
 npm run cli -- scan-many ../assets/testnet.txt --network testnet   # writes ../results/testnet unless --out is given
+
+npm run scan -- USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN --network mainnet   # STELLAR_RPC_URL picks another RPC
 
 # contract
 cd ..
@@ -281,6 +305,7 @@ stellar contract invoke --id $REGISTRY_ID --network testnet --source relayer -- 
 ```
 contracts/attestation-registry/   Soroban contract (Rust) and the shared test vector
 scanner/src/authority.ts          the analysis: pure functions, start here
+scanner/src/keycount.ts           fewest stolen keys per capability: pure functions
 scanner/src/attest.ts             ML-DSA-65 message format and signing
 scanner/src/horizon.ts, sac.ts    reading issuer accounts and SAC admins
 scanner/src/trace.ts              following a contract SAC admin to the keys behind it
@@ -292,15 +317,16 @@ scanner/src/registry.ts           reading attestations from ledger storage, and 
 scanner/src/tree.ts               findings as one tree per capability (used by the page)
 scanner/src/migrate.ts            remedies → ordered migration plan with exact steps
 scanner/src/cli.ts                scan / scan-many / keygen / register / attest
-assets/testnet.txt                the testnet asset list
+assets/                           the mainnet and testnet asset lists
 web/                              static page (Vite): scan in the browser, show the tree and the attestation
-results/testnet/                  committed batch results: README table and one JSON report per asset
+results/                          committed batch results: README table and one JSON report per asset
 scanner/scripts/gen-vector.ts     regenerates the vector the Rust tests use
 docs/threat-model.md              what the verdict does and does not claim
 ```
 
 ## Limits, stated plainly
 
+- A key count is about signing keys on chain. It cannot see off-chain key splitting, who holds a key, or whether two keys belong to one person.
 - A verdict covers asset authority only. It does not say holders' accounts, validators, bridges or anchors are safe.
 - Hash (`sha256_hash`) and pre-authorised transaction signers are treated as not forgeable by Shor's algorithm. secp256r1 (WebAuthn/passkey) signers are treated as forgeable, like Ed25519.
 - Contract admins are traced from published source matched to a wasm hash. That match is not a reproducible build, which is why a contract admin can never make a verdict SAFE.

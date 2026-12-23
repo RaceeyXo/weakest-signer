@@ -1,6 +1,12 @@
 # Threat model
 
-## The attacker
+## Two attackers
+
+**A key thief.** Someone who can steal signing keys, whatever their scheme. The key count is the fewest distinct on-chain keys they need for each action. It does not say how hard a key is to steal, whether it is split off chain (MPC), or whether two keys sit with the same person. Untraced authority makes the count a range.
+
+**A quantum attacker**, covered by the rest of this document.
+
+## The quantum attacker
 
 Someone with a cryptographically relevant quantum computer who can recover an Ed25519 private key from its public key (Shor's algorithm). Every Stellar G-address *is* an Ed25519 public key, so every classic key is exposed from the moment it exists.
 

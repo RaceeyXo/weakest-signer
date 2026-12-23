@@ -15,6 +15,7 @@ Read README.md first. This file is the working plan for the hackathon.
 2. If you change either, run `cd scanner && npm run gen-vector`, then `npm test` and `cargo test` from the root.
 3. `scanner/src/authority.ts` stays pure (no network). Add a test there for every new rule.
 4. Contract admins and verifiers are trusted only by wasm hash, and a contract can make a verdict EXPOSED or UNKNOWN but never SAFE on its own.
+5. `scanner/src/keycount.ts` stays pure. Untraced authority gives a range (`min` < `max`, or `max: null`), never an exact count.
 
 ## Commands
 
@@ -43,9 +44,11 @@ stellar contract build          # plain cargo needs STELLAR_CLI_VERSION set; use
 - [ ] Trace OZ policies (simple/weighted threshold) instead of reporting UNKNOWN.
 
 ### Day 6–8 (Dec 23–25): something people use
-- [~] Batch mode: `scan-many assets.txt` producing a table. Done for testnet: 15 assets in `results/testnet/`. Mainnet not run (no mainnet Horizon/RPC reachable from the build sandbox).
+- [x] Batch mode: `scan-many assets.txt` producing a table. Testnet (15 assets) and mainnet (12) in `results/`. Behind an HTTPS proxy, set `NODE_USE_ENV_PROXY=1`.
+- [x] Lead with the key count: "how many stolen keys does it take to print this token?" (`src/keycount.ts`); quantum risk is the second question.
+- [ ] Profile the mainnet admin contracts still untraced: PYUSD `ae6886984039…`, USDT0 `82aebc69ff83…`, USDY `1e5c228ae575…`, USTRY/CETES `fb3b52caecc6…`.
 - [x] A web page (static, Vite or plain HTML) that takes `CODE:ISSUER`, shows the authority path as a small tree, and shows the on-chain attestation if one exists. (`web/`; checked in headless Chromium against testnet. Deployed by `.github/workflows/pages.yml` once Pages is enabled.)
-- [x] A migration hint per finding: e.g. "lock issuer, set SAC admin to an ML-DSA smart account" with the exact operations. (`Finding.remedy` set in `authority.ts`, rendered by `src/migrate.ts`; in `scan`, the page and the JSON reports. Not executed against any asset.)
+- [x] A migration hint per finding: e.g. "close the issuer path, set SAC admin to an ML-DSA smart account" with the exact operations. (`Finding.remedy` set in `authority.ts`, rendered by `src/migrate.ts`; in `scan`, the page and the JSON reports. The lock command was run on a throwaway testnet issuer; the rest is not executed.)
 
 ### Day 9–10 (Dec 26–28): judges
 - [ ] Example consumer: a tiny contract (or test) showing a lending pool refusing collateral when `check() != 0`.
