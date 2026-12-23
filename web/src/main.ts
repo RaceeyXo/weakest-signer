@@ -1,14 +1,15 @@
 import { rpc } from '@stellar/stellar-sdk';
 import { fromHex, sha256Web } from '../../scanner/src/hex.js';
+import { describeKeyCount, explainKeyCount } from '../../scanner/src/keycount.js';
 import { migrationPlan, pqAccountNote, type PlanItem } from '../../scanner/src/migrate.js';
-import { NETWORKS } from '../../scanner/src/network.js';
+import { NETWORKS, type NetworkConfig } from '../../scanner/src/network.js';
 import { checkVerdict, readAttestation, verdictName, type AttestationRead } from '../../scanner/src/registry.js';
 import { parseSubject, scanAsset } from '../../scanner/src/scan.js';
-import { buildTrees, type TreeNode } from '../../scanner/src/tree.js';
+import { buildTrees, CAPABILITY_ORDER, type TreeNode } from '../../scanner/src/tree.js';
 import type { Capability, Forgeable, Report, SacAdminSummary, Verdict } from '../../scanner/src/types.js';
 import { EXAMPLES, EXPLORER, MAX_AGE_LEDGERS, REGISTRY_ID, SCANNER_ID } from './config.js';
 
-const net = NETWORKS.testnet;
+let net: NetworkConfig = NETWORKS.mainnet;
 
 /** Builds DOM with textContent only: nothing read from chain is parsed as HTML. */
 function h(tag: string, attrs: Record<string, string> = {}, ...children: (Node | string | null | undefined)[]): HTMLElement {
@@ -22,7 +23,7 @@ const short = (id: string) => (id.length > 12 ? `${id.slice(0, 5)}…${id.slice(
 
 function idLink(id: string): HTMLElement {
   const kind = id.startsWith('C') ? 'contract' : 'account';
-  return h('a', { href: `${EXPLORER}/${kind}/${id}`, title: id, target: '_blank', rel: 'noopener' }, short(id));
+  return h('a', { href: `${EXPLORER[net.name]}/${kind}/${id}`, title: id, target: '_blank', rel: 'noopener' }, short(id));
 }
 
 const CAPABILITY_LABEL: Record<Capability, string> = {
@@ -47,6 +48,28 @@ const VERDICT_TEXT: Record<Verdict, string> = {
 
 function badge(f: Forgeable): HTMLElement {
   return h('span', { class: `badge f-${f}` }, FORGEABLE_LABEL[f]);
+}
+
+/** The headline: how many keys have to be stolen, and which ones would do. */
+function renderKeyCount(report: Report): HTMLElement | null {
+  const mint = report.keyCounts.mint;
+  if (!mint) return null;
+  const level = mint.max === null ? (mint.min === null ? 'none' : 'unknown') : mint.max <= 1 ? 'one' : 'many';
+  const others = CAPABILITY_ORDER.filter((c) => c !== 'mint').flatMap((c) => {
+    const k = report.keyCounts[c];
+    return k ? [h('dt', {}, CAPABILITY_LABEL[c]), h('dd', {}, describeKeyCount(k))] : [];
+  });
+  const keyLabel = (k: string) => (/^G[A-Z2-7]{55}$/.test(k) ? idLink(k) : h('code', { title: k }, `${k.slice(0, 12)}…`));
+  return h(
+    'section',
+    { class: `keycount k-${level}` },
+    h('h2', {}, `How many stolen keys does it take to print ${report.subject.split(':')[0]}?`),
+    h('p', { class: 'keycount-number' }, describeKeyCount(mint)),
+    h('p', {}, explainKeyCount(mint)),
+    mint.keys.length > 0 ? h('p', { class: 'muted' }, 'For example: ', ...mint.keys.flatMap((k, i) => (i ? [', ', keyLabel(k)] : [keyLabel(k)]))) : null,
+    h('dl', {}, ...others),
+    h('p', { class: 'muted small' }, 'Counts on-chain signing keys. An issuer may split one key among several people off chain (MPC or hardware custody), which nobody can see from the ledger.'),
+  );
 }
 
 function renderNode(node: TreeNode): HTMLElement {
@@ -143,7 +166,7 @@ function renderPlan(plan: PlanItem[], network: string): HTMLElement {
   return section;
 }
 
-function renderReport(report: Report, attestation: AttestationRead): HTMLElement {
+function renderReport(report: Report, attestation: AttestationRead | null): HTMLElement {
   const [code, issuer] = report.subject.split(':') as [string, string];
   const trees = buildTrees(report.findings);
   const plan = migrationPlan(report);
@@ -154,6 +177,8 @@ function renderReport(report: Report, attestation: AttestationRead): HTMLElement
   return h(
     'div',
     {},
+    renderKeyCount(report),
+    h('h2', {}, 'And against a quantum computer?'),
     h(
       'div',
       { class: `verdict v-${report.verdict}` },
@@ -188,7 +213,9 @@ function renderReport(report: Report, attestation: AttestationRead): HTMLElement
       return d;
     }),
     renderPlan(plan, report.network),
-    renderAttestation(attestation, report),
+    attestation
+      ? renderAttestation(attestation, report)
+      : h('p', { class: 'muted' }, 'No on-chain attestation: the registry is deployed on testnet only.'),
     h('p', {}, download),
   );
 }
@@ -212,14 +239,15 @@ async function scan(raw: string): Promise<void> {
     status.textContent = err instanceof Error ? err.message : String(err);
     return;
   }
-  if (decodeURIComponent(location.hash.slice(1)) !== text) history.replaceState(null, '', `#${text}`);
+  const link = net.name === 'mainnet' ? `mainnet:${text}` : text;
+  if (decodeURIComponent(location.hash.slice(1)) !== link) history.replaceState(null, '', `#${link}`);
   button.disabled = true;
   status.textContent = `Scanning ${subject.code}… (issuer, SAC admin, and every contract and key behind it)`;
   try {
     const server = new rpc.Server(net.rpcUrl);
     const [report, attestation] = await Promise.all([
       scanAsset(subject, net),
-      sha256Web(text).then((s) => readAttestation(server, REGISTRY_ID, fromHex(SCANNER_ID), s)),
+      net.name === 'testnet' ? sha256Web(text).then((s) => readAttestation(server, REGISTRY_ID, fromHex(SCANNER_ID), s)) : null,
     ]);
     if (mine !== run) return;
     result.replaceChildren(renderReport(report, attestation));
@@ -227,32 +255,50 @@ async function scan(raw: string): Promise<void> {
     status.textContent = '';
   } catch (err) {
     if (mine !== run) return;
-    status.textContent = `Scan failed: ${err instanceof Error ? err.message : String(err)}. Check the issuer exists on testnet.`;
+    status.textContent = `Scan failed: ${err instanceof Error ? err.message : String(err)}. Check the issuer exists on ${net.name}.`;
   } finally {
     if (mine === run) button.disabled = false;
   }
 }
 
 const examples = document.getElementById('examples')!;
-examples.append('Try: ');
-for (const ex of EXAMPLES) {
-  const b = h('button', { type: 'button', class: 'example' }, ex.label);
-  b.addEventListener('click', () => {
-    input.value = ex.subject;
-    void scan(ex.subject);
-  });
-  examples.append(b, ' ');
+const picker = document.getElementById('network') as HTMLSelectElement;
+
+function setNetwork(name: NetworkConfig['name']): void {
+  net = NETWORKS[name];
+  picker.value = name;
+  input.placeholder = EXAMPLES[name][0]!.subject;
+  examples.replaceChildren('Try: ');
+  for (const ex of EXAMPLES[name]) {
+    const b = h('button', { type: 'button', class: 'example' }, ex.label);
+    b.addEventListener('click', () => {
+      input.value = ex.subject;
+      void scan(ex.subject);
+    });
+    examples.append(b, ' ');
+  }
 }
+setNetwork('mainnet');
+picker.addEventListener('change', () => {
+  run++; // drop any scan still running on the other network
+  button.disabled = false;
+  result.hidden = true;
+  status.textContent = '';
+  setNetwork(picker.value === 'testnet' ? 'testnet' : 'mainnet');
+});
 
 form.addEventListener('submit', (e) => {
   e.preventDefault();
   void scan(input.value);
 });
 
-// A link like #CODE:ISSUER scans on load, and when only the hash changes.
+// #mainnet:CODE:ISSUER, or #CODE:ISSUER for testnet, scans on load and when only the hash changes.
 function scanFromHash(): void {
-  const fromHash = decodeURIComponent(location.hash.slice(1));
-  if (fromHash && fromHash !== input.value.trim()) {
+  const hash = decodeURIComponent(location.hash.slice(1));
+  const name = hash.startsWith('mainnet:') ? 'mainnet' : 'testnet';
+  const fromHash = hash.replace(/^mainnet:/, '');
+  if (fromHash && (fromHash !== input.value.trim() || name !== net.name)) {
+    setNetwork(name);
     input.value = fromHash;
     void scan(fromHash);
   }

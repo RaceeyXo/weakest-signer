@@ -3,24 +3,29 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Weakest Signer: who can mint your Stellar asset after Q-day?</title>
-    <meta name="description" content="Scan a Stellar asset for quantum-forgeable mint, freeze, clawback and takeover authority, and read its ML-DSA-signed on-chain attestation." />
+    <title>Weakest Signer: how many stolen keys does it take to print this token?</title>
+    <meta name="description" content="Scan any Stellar asset: how many stolen keys it takes to mint, freeze, claw back or take it over, and whether a quantum computer could forge them." />
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
     <header>
       <h1>Weakest Signer</h1>
       <p class="lede">
-        Who can mint, freeze, claw back or take over a Stellar asset, and could a quantum computer forge their signature?
-        The scan runs in your browser against public testnet Horizon and RPC. Nothing is sent anywhere else.
+        How many stolen keys does it take to print this token? Scan any Stellar asset to see who can mint, freeze, claw back or
+        take it over, and whether a quantum computer could forge their signatures. The scan runs in your browser and reads only
+        public Horizon and RPC servers.
       </p>
     </header>
 
     <main>
       <form id="scan-form" autocomplete="off">
-        <label for="subject">Asset as <code>CODE:ISSUER</code> (testnet)</label>
+        <label for="subject">Asset as <code>CODE:ISSUER</code></label>
         <div class="row">
-          <input id="subject" name="subject" spellcheck="false" placeholder="USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5" required />
+          <select id="network" aria-label="Network">
+            <option value="mainnet">Mainnet</option>
+            <option value="testnet">Testnet</option>
+          </select>
+          <input id="subject" name="subject" spellcheck="false" required />
           <button id="scan-button" type="submit">Scan</button>
         </div>
         <div class="examples" id="examples" aria-label="Examples"></div>
@@ -32,7 +37,7 @@
 
     <footer>
       <p>
-        Verdicts: <strong>EXPOSED</strong> if any route can be taken with keys Shor's algorithm breaks (Ed25519, secp256r1);
+        Quantum verdicts: <strong>EXPOSED</strong> if any route can be taken with keys Shor's algorithm breaks (Ed25519, secp256r1);
         <strong>UNKNOWN</strong> if anything could not be traced; <strong>SAFE</strong> only when every route is closed and fully
         understood. A contract admin never yields SAFE on its own. Covers asset authority only; nothing here is audited.
         <a href="https://github.com/RaceeyXo/weakest-signer">Source and threat model</a>.

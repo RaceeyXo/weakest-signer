@@ -62,6 +62,7 @@ input {
   border: 1px solid var(--line);
   border-radius: 8px;
 }
+select { padding: 0.6rem 0.5rem; font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
 button {
   font: inherit;
   cursor: pointer;
@@ -75,6 +76,15 @@ button {
 .examples { margin-top: 0.6rem; font-size: 0.9rem; color: var(--muted); }
 .example { padding: 0.15rem 0.6rem; font-size: 0.85rem; margin: 0.15rem 0; }
 #status { min-height: 1.5em; color: var(--muted); }
+
+.keycount { padding: 1.25rem 1.5rem; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.keycount h2 { margin: 0; }
+.keycount p { margin: 0.35rem 0; }
+.keycount .keycount-number { font-size: clamp(2.2rem, 9vw, 3.6rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
+.k-one .keycount-number { color: var(--yes); }
+.k-many .keycount-number, .k-unknown .keycount-number { color: var(--unknown); }
+.k-none .keycount-number { color: var(--no); }
+.small { font-size: 0.85rem; }
 
 .verdict {
   display: flex;
