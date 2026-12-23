@@ -1,0 +1,18 @@
+[package]
+name = "demo-pool"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Example consumer of the attestation registry: a lending pool that refuses collateral whose authority is not SAFE"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+attestation-registry = { path = "../attestation-registry" }
+ml-dsa = "0.1.3"
