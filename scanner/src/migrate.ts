@@ -5,8 +5,8 @@
  *
  * The commands are stellar-cli 30 syntax. Role calls are the function names
  * in the admin contract's source that the profile was read from. Nothing here
- * has been run against a real issuer's assets: treat it as a checklist to
- * review, not a script to paste.
+ * has been run against a real issuer's assets (only the lock transaction, on
+ * a throwaway testnet account): treat it as a checklist, not a script.
  */
 import { CAPABILITY_ORDER } from './tree.js';
 import type { Capability, Remedy, Report } from './types.js';
@@ -53,25 +53,49 @@ export function pqAccountNote(network: string): string {
 
 const cli = (network: string, source: string, rest: string) => `stellar ${rest} --source-account ${source} --network ${network}`;
 
+/** What SDF has announced; update when it ships (see AGENTS.md). */
+const STAGE_2 =
+  "wait for Stage 2 of Stellar's Quantum Preparedness Plan, which SDF plans for Q1 2027 and which lets an existing account add a post-quantum signer.";
+
+/** One transaction that removes every live signer. Signatures are checked before any operation applies. */
+export function lockCommand(network: string, issuer: string, signers: string[]): string {
+  const ops = signers.filter((s) => s !== issuer).map((s) => `--signer ${s} --signer-weight 0`);
+  if (signers.includes(issuer)) ops.push('--master-weight 0');
+  const [first = '--master-weight 0', ...rest] = ops;
+  if (rest.length === 0) return cli(network, issuer, `tx new set-options ${first}`);
+  return [
+    // The fee is per transaction and `operation add` does not raise it: 100 stroops per operation.
+    cli(network, issuer, `tx new set-options ${first}`) + ` --inclusion-fee ${100 * ops.length} --build-only`,
+    ...rest.map((o) => cli(network, issuer, `tx operation add set-options ${o}`)),
+    `stellar tx sign --sign-with-key SIGNER --network ${network}`,
+    `stellar tx send --network ${network}`,
+  ].join(' | ');
+}
+
 export function remedyHint(r: Remedy, ctx: MigrationContext): Hint {
   const { network } = ctx;
   switch (r.kind) {
     case 'lock_issuer': {
       const steps: string[] = [];
       const cautions = [
-        'Locking is permanent: the issuer can never sign again, so it cannot change its flags, home domain or signers, or send classic payments (no more classic minting).',
-        'Do it last. Set any flags you still need first (AUTH_REVOCABLE for freeze, AUTH_CLAWBACK_ENABLED for clawback), and move the SAC admin away from the issuer first: once locked, the issuer cannot sign set_admin.',
+        'Option B is permanent: the issuer can never sign again, so it cannot change its flags, home domain or signers, send classic payments (no more classic minting), or add a post-quantum signer later.',
+        'Before option B, set any flags you still need (AUTH_REVOCABLE for freeze, AUTH_CLAWBACK_ENABLED for clawback) and move the SAC admin away from the issuer: once locked, the issuer cannot sign set_admin.',
       ];
+      steps.push(
+        `Option A, keeps the issuer usable: ${STAGE_2} Then add an ML-DSA signer to ${r.issuer}, set its weight and the thresholds so nothing passes without it, and only then remove the Ed25519 signers. Nothing to sign today.`,
+      );
       if (ctx.sacAdminKind === 'none') {
-        steps.push(`Deploy the SAC so minting keeps working after the lock: ${cli(network, r.issuer, `contract asset deploy --asset ${ctx.subject}`)}`);
-        steps.push(`Make a post-quantum account the SAC admin: ${cli(network, r.issuer, `contract invoke --id ${ctx.sacId}`)} -- set_admin --new_admin PQ_ACCOUNT`);
+        steps.push(`Option B, first: deploy the SAC so minting keeps working after the lock: ${cli(network, r.issuer, `contract asset deploy --asset ${ctx.subject}`)}`);
+        steps.push(`Option B, next: make a post-quantum account the SAC admin: ${cli(network, r.issuer, `contract invoke --id ${ctx.sacId}`)} -- set_admin --new_admin PQ_ACCOUNT`);
       }
-      for (const s of r.signers.filter((k) => k !== r.issuer)) {
-        steps.push(`Remove signer ${s}: ${cli(network, r.issuer, `tx new set-options --signer ${s} --signer-weight 0`)}`);
+      steps.push(`Option B, only if the issuer must never act again: remove every signer in ONE transaction: ${lockCommand(network, r.issuer, r.signers)}`);
+      if (r.signers.some((k) => k !== r.issuer)) {
+        cautions.push(
+          'Do not remove the signers one transaction at a time: once the remaining weight is below the threshold, the rest can no longer be signed for. Collect every signature the high threshold needs (repeat `stellar tx sign`) on the one transaction.',
+        );
       }
-      steps.push(`Remove the master key (last): ${cli(network, r.issuer, 'tx new set-options --master-weight 0')}`);
-      steps.push('Scan again: take_over_issuer and every classic path should read "locked".');
-      return { title: 'Lock the issuer account', steps, cautions };
+      steps.push('Scan again: after option B, take_over_issuer and every classic path should read "locked".');
+      return { title: "Close the issuer account's Ed25519 path (wait for Stage 2, or lock it for good)", steps, cautions };
     }
     case 'move_sac_admin':
       return {

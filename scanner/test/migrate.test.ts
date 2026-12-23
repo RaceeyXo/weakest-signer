@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { migrationPlan, remedyHint, renderPlan } from '../src/migrate.js';
+import { lockCommand, migrationPlan, remedyHint, renderPlan } from '../src/migrate.js';
 import type { Finding, Report } from '../src/types.js';
 
 const ISSUER = 'GB7JCUO3KNGSHSN6S3IAIHU44XNPXXGYQWQ7SLD7HSE35IUXR4ZSZG4P';
 const SAC = 'CC2FP3CMXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX';
 
 const report = (findings: Finding[], sacAdmin: Report['sacAdmin'] = { kind: 'account', id: ISSUER }): Report => ({
-  schema: 'weakest-signer/report/v1',
+  schema: 'weakest-signer/report/v2',
   subject: `TEST:${ISSUER}`,
   network: 'testnet',
   scannedLedger: 1,
@@ -14,6 +14,7 @@ const report = (findings: Finding[], sacAdmin: Report['sacAdmin'] = { kind: 'acc
   sacAdmin,
   verdict: 'EXPOSED',
   findings,
+  keyCounts: {},
 });
 const f = (capability: Finding['capability'], remedy: Finding['remedy'], forgeable: Finding['forgeable'] = 'yes'): Finding => ({
   capability,
@@ -52,14 +53,26 @@ describe('migrationPlan', () => {
 describe('remedyHint', () => {
   const ctx = { subject: `TEST:${ISSUER}`, network: 'testnet', sacId: SAC, sacAdminKind: 'none' as const };
 
-  it('lock: removes other signers before the master key, and deploys the SAC first when there is none', () => {
+  it('lock: offers waiting for Stage 2 before the permanent lock, and deploys the SAC first when there is none', () => {
     const h = remedyHint(lock, ctx);
     const i = (re: RegExp) => h.steps.findIndex((s) => re.test(s));
-    expect(i(/contract asset deploy --asset TEST:/)).toBe(0);
-    expect(i(/set_admin --new_admin PQ_ACCOUNT/)).toBe(1);
-    expect(i(/--signer GSECOND --signer-weight 0/)).toBeLessThan(i(/--master-weight 0/));
+    expect(i(/contract asset deploy --asset TEST:/)).toBe(1);
+    expect(i(/Option A.*Q1 2027/)).toBe(0);
+    expect(i(/set_admin --new_admin PQ_ACCOUNT/)).toBe(2);
+    // One step holds both removals: split over transactions, a multisig issuer locks itself half way.
+    expect(i(/--signer GSECOND --signer-weight 0.*--build-only.*--master-weight 0.*tx sign.*tx send/)).toBe(3);
+    expect(h.cautions.join(' ')).toMatch(/one transaction at a time/);
     expect(h.steps.some((s) => s.includes(`--signer ${ISSUER} `))).toBe(false);
     expect(h.cautions.join(' ')).toMatch(/permanent/);
+  });
+
+  it('lock: a single-key issuer needs one operation, and a disabled master key is left alone', () => {
+    expect(lockCommand('testnet', 'GI', ['GI'])).toBe('stellar tx new set-options --master-weight 0 --source-account GI --network testnet');
+    expect(lockCommand('testnet', 'GI', ['GA', 'GB'])).not.toMatch(/master-weight/);
+    // stellar-cli refuses `tx operation add` without a source account.
+    const parts = lockCommand('testnet', 'GI', ['GI', 'GA', 'GB']).split(' | ');
+    expect(parts[0]).toContain('--inclusion-fee 300');
+    expect(parts.slice(0, 3).every((c) => c.includes('--source-account GI --network testnet'))).toBe(true);
   });
 
   it('lock with a SAC already deployed does not redeploy it', () => {
