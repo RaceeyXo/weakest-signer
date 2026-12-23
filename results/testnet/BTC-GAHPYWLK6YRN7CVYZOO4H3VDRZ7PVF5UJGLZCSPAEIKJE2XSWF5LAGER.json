@@ -1,8 +1,8 @@
 {
-  "schema": "weakest-signer/report/v1",
+  "schema": "weakest-signer/report/v2",
   "subject": "BTC:GAHPYWLK6YRN7CVYZOO4H3VDRZ7PVF5UJGLZCSPAEIKJE2XSWF5LAGER",
   "network": "testnet",
-  "scannedLedger": 6369053,
+  "scannedLedger": 6407537,
   "sacContractId": "CBSXOAE7GAW7Y3CHTNZ3D4GLB6KI43MC36DY7GTZN4AGI7AWQ5V55YIQ",
   "sacAdmin": {
     "kind": "account",
@@ -146,5 +146,42 @@
         "isIssuer": true
       }
     }
-  ]
+  ],
+  "keyCounts": {
+    "take_over_issuer": {
+      "min": 1,
+      "max": 1,
+      "keys": [
+        "GAHPYWLK6YRN7CVYZOO4H3VDRZ7PVF5UJGLZCSPAEIKJE2XSWF5LAGER"
+      ]
+    },
+    "mint": {
+      "min": 1,
+      "max": 1,
+      "keys": [
+        "GAHPYWLK6YRN7CVYZOO4H3VDRZ7PVF5UJGLZCSPAEIKJE2XSWF5LAGER"
+      ]
+    },
+    "freeze": {
+      "min": 1,
+      "max": 1,
+      "keys": [
+        "GAHPYWLK6YRN7CVYZOO4H3VDRZ7PVF5UJGLZCSPAEIKJE2XSWF5LAGER"
+      ]
+    },
+    "clawback": {
+      "min": 1,
+      "max": 1,
+      "keys": [
+        "GAHPYWLK6YRN7CVYZOO4H3VDRZ7PVF5UJGLZCSPAEIKJE2XSWF5LAGER"
+      ]
+    },
+    "change_sac_admin": {
+      "min": 1,
+      "max": 1,
+      "keys": [
+        "GAHPYWLK6YRN7CVYZOO4H3VDRZ7PVF5UJGLZCSPAEIKJE2XSWF5LAGER"
+      ]
+    }
+  }
 }

@@ -1,0 +1,116 @@
+{
+  "schema": "weakest-signer/report/v2",
+  "subject": "yXLM:GARDNV3Q7YGT4AKSDF25LT32YSCCW4EV22Y2TV3I2PU2MMXJTEDL5T55",
+  "network": "mainnet",
+  "scannedLedger": 66153987,
+  "sacContractId": "CBZVSNVB55ANF24QVJL2K5QCLOAB6XITGTGXYEAF6NPTXYKEJUYQOHFC",
+  "sacAdmin": {
+    "kind": "account",
+    "id": "GARDNV3Q7YGT4AKSDF25LT32YSCCW4EV22Y2TV3I2PU2MMXJTEDL5T55"
+  },
+  "verdict": "EXPOSED",
+  "findings": [
+    {
+      "capability": "take_over_issuer",
+      "path": [
+        "issuer GARDN…5T55",
+        "high threshold needs weight 20",
+        "quantum-vulnerable weight 33 of 33 (GA2T6…AULT, GARDN…5T55, GBXEF…VONL, GCPKF…OWBS, GCQJN…M2U7, GDFRP…527H)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the high threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GARDNV3Q7YGT4AKSDF25LT32YSCCW4EV22Y2TV3I2PU2MMXJTEDL5T55",
+        "signers": [
+          "GA2T6GR7VXXXBETTERSAFETHANSORRYXXXPROTECTEDBYLOBSTRVAULT",
+          "GARDNV3Q7YGT4AKSDF25LT32YSCCW4EV22Y2TV3I2PU2MMXJTEDL5T55",
+          "GBXEFLHWOXNNUBBYYDNSCK4QBZOUS6TTJGBUNCI5CDG7CRAY27UXVONL",
+          "GCPKFQUU4LCMRAH6GORRRSY7HF2VKDKC7LXHS7TNLGJZX5RCESQSOWBS",
+          "GCQJNA2OAZRULDPN3PE5HIV6KIDUH4YZ7EWNZONZVWJQV43MU7NVM2U7",
+          "GDFRPJP7I4KXPDOEIRBKAMYYO2CQHWIMEBESBH57YPAHL6TWB3CV527H"
+        ]
+      }
+    },
+    {
+      "capability": "mint",
+      "path": [
+        "issuer GARDN…5T55",
+        "med threshold needs weight 20",
+        "quantum-vulnerable weight 33 of 33 (GA2T6…AULT, GARDN…5T55, GBXEF…VONL, GCPKF…OWBS, GCQJN…M2U7, GDFRP…527H)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GARDNV3Q7YGT4AKSDF25LT32YSCCW4EV22Y2TV3I2PU2MMXJTEDL5T55",
+        "signers": [
+          "GA2T6GR7VXXXBETTERSAFETHANSORRYXXXPROTECTEDBYLOBSTRVAULT",
+          "GARDNV3Q7YGT4AKSDF25LT32YSCCW4EV22Y2TV3I2PU2MMXJTEDL5T55",
+          "GBXEFLHWOXNNUBBYYDNSCK4QBZOUS6TTJGBUNCI5CDG7CRAY27UXVONL",
+          "GCPKFQUU4LCMRAH6GORRRSY7HF2VKDKC7LXHS7TNLGJZX5RCESQSOWBS",
+          "GCQJNA2OAZRULDPN3PE5HIV6KIDUH4YZ7EWNZONZVWJQV43MU7NVM2U7",
+          "GDFRPJP7I4KXPDOEIRBKAMYYO2CQHWIMEBESBH57YPAHL6TWB3CV527H"
+        ]
+      }
+    },
+    {
+      "capability": "mint",
+      "path": [
+        "SAC admin = issuer GARDN…5T55",
+        "med threshold needs weight 20",
+        "quantum-vulnerable weight 33 of 33 (GA2T6…AULT, GARDN…5T55, GBXEF…VONL, GCPKF…OWBS, GCQJN…M2U7, GDFRP…527H)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold",
+      "remedy": {
+        "kind": "move_sac_admin",
+        "sacId": "CBZVSNVB55ANF24QVJL2K5QCLOAB6XITGTGXYEAF6NPTXYKEJUYQOHFC",
+        "from": "GARDNV3Q7YGT4AKSDF25LT32YSCCW4EV22Y2TV3I2PU2MMXJTEDL5T55",
+        "isIssuer": true
+      }
+    },
+    {
+      "capability": "change_sac_admin",
+      "path": [
+        "SAC admin = issuer GARDN…5T55",
+        "med threshold needs weight 20",
+        "quantum-vulnerable weight 33 of 33 (GA2T6…AULT, GARDN…5T55, GBXEF…VONL, GCPKF…OWBS, GCQJN…M2U7, GDFRP…527H)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold",
+      "remedy": {
+        "kind": "move_sac_admin",
+        "sacId": "CBZVSNVB55ANF24QVJL2K5QCLOAB6XITGTGXYEAF6NPTXYKEJUYQOHFC",
+        "from": "GARDNV3Q7YGT4AKSDF25LT32YSCCW4EV22Y2TV3I2PU2MMXJTEDL5T55",
+        "isIssuer": true
+      }
+    }
+  ],
+  "keyCounts": {
+    "take_over_issuer": {
+      "min": 2,
+      "max": 2,
+      "keys": [
+        "GCPKFQUU4LCMRAH6GORRRSY7HF2VKDKC7LXHS7TNLGJZX5RCESQSOWBS",
+        "GCQJNA2OAZRULDPN3PE5HIV6KIDUH4YZ7EWNZONZVWJQV43MU7NVM2U7"
+      ]
+    },
+    "mint": {
+      "min": 2,
+      "max": 2,
+      "keys": [
+        "GCPKFQUU4LCMRAH6GORRRSY7HF2VKDKC7LXHS7TNLGJZX5RCESQSOWBS",
+        "GCQJNA2OAZRULDPN3PE5HIV6KIDUH4YZ7EWNZONZVWJQV43MU7NVM2U7"
+      ]
+    },
+    "change_sac_admin": {
+      "min": 2,
+      "max": 2,
+      "keys": [
+        "GCPKFQUU4LCMRAH6GORRRSY7HF2VKDKC7LXHS7TNLGJZX5RCESQSOWBS",
+        "GCQJNA2OAZRULDPN3PE5HIV6KIDUH4YZ7EWNZONZVWJQV43MU7NVM2U7"
+      ]
+    }
+  }
+}

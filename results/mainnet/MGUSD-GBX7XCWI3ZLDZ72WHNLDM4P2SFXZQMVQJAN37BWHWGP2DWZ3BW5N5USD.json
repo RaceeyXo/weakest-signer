@@ -1,0 +1,63 @@
+{
+  "schema": "weakest-signer/report/v2",
+  "subject": "MGUSD:GBX7XCWI3ZLDZ72WHNLDM4P2SFXZQMVQJAN37BWHWGP2DWZ3BW5N5USD",
+  "network": "mainnet",
+  "scannedLedger": 66153986,
+  "sacContractId": "CBN2SSF5FA42YIW4EJWMPEZEQY5BS7BQ4XCUJ7SVWS54RVCZNNSVAO3K",
+  "sacAdmin": {
+    "kind": "none"
+  },
+  "verdict": "EXPOSED",
+  "findings": [
+    {
+      "capability": "take_over_issuer",
+      "path": [
+        "issuer GBX7X…5USD",
+        "high threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GBX7X…5USD)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the high threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GBX7XCWI3ZLDZ72WHNLDM4P2SFXZQMVQJAN37BWHWGP2DWZ3BW5N5USD",
+        "signers": [
+          "GBX7XCWI3ZLDZ72WHNLDM4P2SFXZQMVQJAN37BWHWGP2DWZ3BW5N5USD"
+        ]
+      }
+    },
+    {
+      "capability": "mint",
+      "path": [
+        "issuer GBX7X…5USD",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GBX7X…5USD)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GBX7XCWI3ZLDZ72WHNLDM4P2SFXZQMVQJAN37BWHWGP2DWZ3BW5N5USD",
+        "signers": [
+          "GBX7XCWI3ZLDZ72WHNLDM4P2SFXZQMVQJAN37BWHWGP2DWZ3BW5N5USD"
+        ]
+      }
+    }
+  ],
+  "keyCounts": {
+    "take_over_issuer": {
+      "min": 1,
+      "max": 1,
+      "keys": [
+        "GBX7XCWI3ZLDZ72WHNLDM4P2SFXZQMVQJAN37BWHWGP2DWZ3BW5N5USD"
+      ]
+    },
+    "mint": {
+      "min": 1,
+      "max": 1,
+      "keys": [
+        "GBX7XCWI3ZLDZ72WHNLDM4P2SFXZQMVQJAN37BWHWGP2DWZ3BW5N5USD"
+      ]
+    }
+  }
+}

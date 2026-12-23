@@ -1,8 +1,8 @@
 {
-  "schema": "weakest-signer/report/v1",
+  "schema": "weakest-signer/report/v2",
   "subject": "WSED:GB7JCUO3KNGSHSN6S3IAIHU44XNPXXGYQWQ7SLD7HSE35IUXR4ZSZG4P",
   "network": "testnet",
-  "scannedLedger": 6369053,
+  "scannedLedger": 6407537,
   "sacContractId": "CC2FP3CMQYBEDCDOWK5DWJ2YDTW3U62NP7EX2UW5G3P4ZIPWVAHPB2TC",
   "sacAdmin": {
     "kind": "smart_account",
@@ -67,5 +67,26 @@
         "ruleName": "ed-admin"
       }
     }
-  ]
+  ],
+  "keyCounts": {
+    "take_over_issuer": {
+      "min": null,
+      "max": null,
+      "keys": []
+    },
+    "mint": {
+      "min": 1,
+      "max": 1,
+      "keys": [
+        "GATZR343YTKP66EU5CBOBCMS5VJ6C3IEGTTHH3TXBVGWEPK7B4OVKCGI"
+      ]
+    },
+    "change_sac_admin": {
+      "min": 1,
+      "max": 1,
+      "keys": [
+        "GATZR343YTKP66EU5CBOBCMS5VJ6C3IEGTTHH3TXBVGWEPK7B4OVKCGI"
+      ]
+    }
+  }
 }

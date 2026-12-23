@@ -1,0 +1,194 @@
+{
+  "schema": "weakest-signer/report/v2",
+  "subject": "CETES:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+  "network": "mainnet",
+  "scannedLedger": 66153987,
+  "sacContractId": "CAL6ER2TI6CTRAY6BFXWNWA7WTYXUXTQCHUBCIBU5O6KM3HJFG6Z6VXV",
+  "sacAdmin": {
+    "kind": "contract",
+    "id": "CBMFDHFS3KVGK6FL5TCAY75OCDKY656DEA4ORWTFAAZRUHFQGJ3IVZL3",
+    "detail": "SAC admin is a contract (wasm fb3b52caecc6…) with no known profile and not a recognised smart account; its rules are not traced"
+  },
+  "verdict": "EXPOSED",
+  "findings": [
+    {
+      "capability": "take_over_issuer",
+      "path": [
+        "issuer GCRYU…MYWC",
+        "high threshold needs weight 3",
+        "quantum-vulnerable weight 5 of 5 (GAENT…4ELZ, GAQW5…4UHG, GAWR6…3VIP, GBRQN…EQFF, GBY2S…ANVV)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the high threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+        "signers": [
+          "GAENTBJOHXAUUERDKE242SIVUJYDQEUDACHN4MNNTUDZKC6JI6TY4ELZ",
+          "GAQW5UGB7IFES4R4HZ7PGEX5ZJ336QYX5LKQ6N7K7DPXMJZGKNXB4UHG",
+          "GAWR6H5ICMJFHGWX6FQSVMDCZAZAMDZX75YGJGXDMR7K4DVNSGP73VIP",
+          "GBRQNIKZWPD23DUAPI6T6SZNYRHD3TKOGJSMPJ55VVZWIS65SDPZEQFF",
+          "GBY2SK3RV643AJSHHML2M42HHC6OHO6ACKSLTSOY4REZXDN75OSEANVV"
+        ]
+      }
+    },
+    {
+      "capability": "mint",
+      "path": [
+        "issuer GCRYU…MYWC",
+        "med threshold needs weight 3",
+        "quantum-vulnerable weight 5 of 5 (GAENT…4ELZ, GAQW5…4UHG, GAWR6…3VIP, GBRQN…EQFF, GBY2S…ANVV)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+        "signers": [
+          "GAENTBJOHXAUUERDKE242SIVUJYDQEUDACHN4MNNTUDZKC6JI6TY4ELZ",
+          "GAQW5UGB7IFES4R4HZ7PGEX5ZJ336QYX5LKQ6N7K7DPXMJZGKNXB4UHG",
+          "GAWR6H5ICMJFHGWX6FQSVMDCZAZAMDZX75YGJGXDMR7K4DVNSGP73VIP",
+          "GBRQNIKZWPD23DUAPI6T6SZNYRHD3TKOGJSMPJ55VVZWIS65SDPZEQFF",
+          "GBY2SK3RV643AJSHHML2M42HHC6OHO6ACKSLTSOY4REZXDN75OSEANVV"
+        ]
+      }
+    },
+    {
+      "capability": "freeze",
+      "path": [
+        "issuer GCRYU…MYWC",
+        "low threshold needs weight 3",
+        "quantum-vulnerable weight 5 of 5 (GAENT…4ELZ, GAQW5…4UHG, GAWR6…3VIP, GBRQN…EQFF, GBY2S…ANVV)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the low threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+        "signers": [
+          "GAENTBJOHXAUUERDKE242SIVUJYDQEUDACHN4MNNTUDZKC6JI6TY4ELZ",
+          "GAQW5UGB7IFES4R4HZ7PGEX5ZJ336QYX5LKQ6N7K7DPXMJZGKNXB4UHG",
+          "GAWR6H5ICMJFHGWX6FQSVMDCZAZAMDZX75YGJGXDMR7K4DVNSGP73VIP",
+          "GBRQNIKZWPD23DUAPI6T6SZNYRHD3TKOGJSMPJ55VVZWIS65SDPZEQFF",
+          "GBY2SK3RV643AJSHHML2M42HHC6OHO6ACKSLTSOY4REZXDN75OSEANVV"
+        ]
+      }
+    },
+    {
+      "capability": "clawback",
+      "path": [
+        "issuer GCRYU…MYWC",
+        "med threshold needs weight 3",
+        "quantum-vulnerable weight 5 of 5 (GAENT…4ELZ, GAQW5…4UHG, GAWR6…3VIP, GBRQN…EQFF, GBY2S…ANVV)"
+      ],
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold",
+      "remedy": {
+        "kind": "lock_issuer",
+        "issuer": "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+        "signers": [
+          "GAENTBJOHXAUUERDKE242SIVUJYDQEUDACHN4MNNTUDZKC6JI6TY4ELZ",
+          "GAQW5UGB7IFES4R4HZ7PGEX5ZJ336QYX5LKQ6N7K7DPXMJZGKNXB4UHG",
+          "GAWR6H5ICMJFHGWX6FQSVMDCZAZAMDZX75YGJGXDMR7K4DVNSGP73VIP",
+          "GBRQNIKZWPD23DUAPI6T6SZNYRHD3TKOGJSMPJ55VVZWIS65SDPZEQFF",
+          "GBY2SK3RV643AJSHHML2M42HHC6OHO6ACKSLTSOY4REZXDN75OSEANVV"
+        ]
+      }
+    },
+    {
+      "capability": "mint",
+      "path": [
+        "SAC admin contract CBMFD…VZL3"
+      ],
+      "forgeable": "unknown",
+      "reason": "SAC admin is a contract (wasm fb3b52caecc6…) with no known profile and not a recognised smart account; its rules are not traced",
+      "remedy": {
+        "kind": "trace_contract",
+        "contract": "CBMFDHFS3KVGK6FL5TCAY75OCDKY656DEA4ORWTFAAZRUHFQGJ3IVZL3",
+        "reason": "SAC admin is a contract (wasm fb3b52caecc6…) with no known profile and not a recognised smart account; its rules are not traced"
+      }
+    },
+    {
+      "capability": "change_sac_admin",
+      "path": [
+        "SAC admin contract CBMFD…VZL3"
+      ],
+      "forgeable": "unknown",
+      "reason": "SAC admin is a contract (wasm fb3b52caecc6…) with no known profile and not a recognised smart account; its rules are not traced",
+      "remedy": {
+        "kind": "trace_contract",
+        "contract": "CBMFDHFS3KVGK6FL5TCAY75OCDKY656DEA4ORWTFAAZRUHFQGJ3IVZL3",
+        "reason": "SAC admin is a contract (wasm fb3b52caecc6…) with no known profile and not a recognised smart account; its rules are not traced"
+      }
+    },
+    {
+      "capability": "freeze",
+      "path": [
+        "SAC admin contract CBMFD…VZL3"
+      ],
+      "forgeable": "unknown",
+      "reason": "SAC admin is a contract (wasm fb3b52caecc6…) with no known profile and not a recognised smart account; its rules are not traced",
+      "remedy": {
+        "kind": "trace_contract",
+        "contract": "CBMFDHFS3KVGK6FL5TCAY75OCDKY656DEA4ORWTFAAZRUHFQGJ3IVZL3",
+        "reason": "SAC admin is a contract (wasm fb3b52caecc6…) with no known profile and not a recognised smart account; its rules are not traced"
+      }
+    },
+    {
+      "capability": "clawback",
+      "path": [
+        "SAC admin contract CBMFD…VZL3"
+      ],
+      "forgeable": "unknown",
+      "reason": "SAC admin is a contract (wasm fb3b52caecc6…) with no known profile and not a recognised smart account; its rules are not traced",
+      "remedy": {
+        "kind": "trace_contract",
+        "contract": "CBMFDHFS3KVGK6FL5TCAY75OCDKY656DEA4ORWTFAAZRUHFQGJ3IVZL3",
+        "reason": "SAC admin is a contract (wasm fb3b52caecc6…) with no known profile and not a recognised smart account; its rules are not traced"
+      }
+    }
+  ],
+  "keyCounts": {
+    "take_over_issuer": {
+      "min": 3,
+      "max": 3,
+      "keys": [
+        "GAENTBJOHXAUUERDKE242SIVUJYDQEUDACHN4MNNTUDZKC6JI6TY4ELZ",
+        "GAQW5UGB7IFES4R4HZ7PGEX5ZJ336QYX5LKQ6N7K7DPXMJZGKNXB4UHG",
+        "GAWR6H5ICMJFHGWX6FQSVMDCZAZAMDZX75YGJGXDMR7K4DVNSGP73VIP"
+      ]
+    },
+    "mint": {
+      "min": 0,
+      "max": 3,
+      "keys": [
+        "GAENTBJOHXAUUERDKE242SIVUJYDQEUDACHN4MNNTUDZKC6JI6TY4ELZ",
+        "GAQW5UGB7IFES4R4HZ7PGEX5ZJ336QYX5LKQ6N7K7DPXMJZGKNXB4UHG",
+        "GAWR6H5ICMJFHGWX6FQSVMDCZAZAMDZX75YGJGXDMR7K4DVNSGP73VIP"
+      ]
+    },
+    "freeze": {
+      "min": 0,
+      "max": 3,
+      "keys": [
+        "GAENTBJOHXAUUERDKE242SIVUJYDQEUDACHN4MNNTUDZKC6JI6TY4ELZ",
+        "GAQW5UGB7IFES4R4HZ7PGEX5ZJ336QYX5LKQ6N7K7DPXMJZGKNXB4UHG",
+        "GAWR6H5ICMJFHGWX6FQSVMDCZAZAMDZX75YGJGXDMR7K4DVNSGP73VIP"
+      ]
+    },
+    "clawback": {
+      "min": 0,
+      "max": 3,
+      "keys": [
+        "GAENTBJOHXAUUERDKE242SIVUJYDQEUDACHN4MNNTUDZKC6JI6TY4ELZ",
+        "GAQW5UGB7IFES4R4HZ7PGEX5ZJ336QYX5LKQ6N7K7DPXMJZGKNXB4UHG",
+        "GAWR6H5ICMJFHGWX6FQSVMDCZAZAMDZX75YGJGXDMR7K4DVNSGP73VIP"
+      ]
+    },
+    "change_sac_admin": {
+      "min": 0,
+      "max": null,
+      "keys": []
+    }
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "schema": "weakest-signer/report/v2",
+  "subject": "SHX:GDSTRSHXHGJ7ZIVRBXEYE5Q74XUVCUSEKEBR7UCHEUUEK72N7I7KJ6JH",
+  "network": "mainnet",
+  "scannedLedger": 66153987,
+  "sacContractId": "CCKCKCPHYVXQD4NECBFJTFSCU2AMSJGCNG4O6K4JVRE2BLPR7WNDBQIQ",
+  "sacAdmin": {
+    "kind": "account",
+    "id": "GDSTRSHXHGJ7ZIVRBXEYE5Q74XUVCUSEKEBR7UCHEUUEK72N7I7KJ6JH"
+  },
+  "verdict": "SAFE",
+  "findings": [
+    {
+      "capability": "take_over_issuer",
+      "path": [
+        "issuer GDSTR…J6JH",
+        "high threshold needs weight 1",
+        "quantum-vulnerable weight 0 of 0"
+      ],
+      "forgeable": "no",
+      "reason": "issuer is locked at the high threshold: no set of signers can reach it"
+    },
+    {
+      "capability": "mint",
+      "path": [
+        "issuer GDSTR…J6JH",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 0 of 0"
+      ],
+      "forgeable": "no",
+      "reason": "issuer is locked at the med threshold: no set of signers can reach it"
+    },
+    {
+      "capability": "mint",
+      "path": [
+        "SAC admin = issuer GDSTR…J6JH",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 0 of 0"
+      ],
+      "forgeable": "no",
+      "reason": "SAC admin = issuer is locked at the med threshold: no set of signers can reach it"
+    },
+    {
+      "capability": "change_sac_admin",
+      "path": [
+        "SAC admin = issuer GDSTR…J6JH",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 0 of 0"
+      ],
+      "forgeable": "no",
+      "reason": "SAC admin = issuer is locked at the med threshold: no set of signers can reach it"
+    }
+  ],
+  "keyCounts": {
+    "take_over_issuer": {
+      "min": null,
+      "max": null,
+      "keys": []
+    },
+    "mint": {
+      "min": null,
+      "max": null,
+      "keys": []
+    },
+    "change_sac_admin": {
+      "min": null,
+      "max": null,
+      "keys": []
+    }
+  }
+}

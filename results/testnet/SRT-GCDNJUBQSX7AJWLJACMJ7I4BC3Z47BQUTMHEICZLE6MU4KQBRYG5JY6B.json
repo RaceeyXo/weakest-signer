@@ -1,8 +1,8 @@
 {
-  "schema": "weakest-signer/report/v1",
+  "schema": "weakest-signer/report/v2",
   "subject": "SRT:GCDNJUBQSX7AJWLJACMJ7I4BC3Z47BQUTMHEICZLE6MU4KQBRYG5JY6B",
   "network": "testnet",
-  "scannedLedger": 6369053,
+  "scannedLedger": 6407537,
   "sacContractId": "CBZVLMD5DBKIFSVU23WAVMJD25IRUBWCVAXGURPUPMB2CUNFBQN742UV",
   "sacAdmin": {
     "kind": "account",
@@ -76,5 +76,28 @@
         "isIssuer": true
       }
     }
-  ]
+  ],
+  "keyCounts": {
+    "take_over_issuer": {
+      "min": 1,
+      "max": 1,
+      "keys": [
+        "GCDNJUBQSX7AJWLJACMJ7I4BC3Z47BQUTMHEICZLE6MU4KQBRYG5JY6B"
+      ]
+    },
+    "mint": {
+      "min": 1,
+      "max": 1,
+      "keys": [
+        "GCDNJUBQSX7AJWLJACMJ7I4BC3Z47BQUTMHEICZLE6MU4KQBRYG5JY6B"
+      ]
+    },
+    "change_sac_admin": {
+      "min": 1,
+      "max": 1,
+      "keys": [
+        "GCDNJUBQSX7AJWLJACMJ7I4BC3Z47BQUTMHEICZLE6MU4KQBRYG5JY6B"
+      ]
+    }
+  }
 }

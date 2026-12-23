@@ -1,8 +1,8 @@
 {
-  "schema": "weakest-signer/report/v1",
+  "schema": "weakest-signer/report/v2",
   "subject": "PYUSD:GBT2KJDKUZYZTQPCSR57VZT5NJHI4H7FOB5LT5FPRWSR7I5B4FS3UU7G",
   "network": "testnet",
-  "scannedLedger": 6369053,
+  "scannedLedger": 6407536,
   "sacContractId": "CACZL3MGXXP3O6ROMB4Q36ROFULRWD6QARPE3AKWPSWMYZVF2474CBXP",
   "sacAdmin": {
     "kind": "contract",
@@ -131,5 +131,40 @@
         "reason": "SAC admin is a contract (wasm 3f50f7eb148a…) with no known profile and not a recognised smart account; its rules are not traced"
       }
     }
-  ]
+  ],
+  "keyCounts": {
+    "take_over_issuer": {
+      "min": 1,
+      "max": 1,
+      "keys": [
+        "GBT2KJDKUZYZTQPCSR57VZT5NJHI4H7FOB5LT5FPRWSR7I5B4FS3UU7G"
+      ]
+    },
+    "mint": {
+      "min": 0,
+      "max": 1,
+      "keys": [
+        "GBT2KJDKUZYZTQPCSR57VZT5NJHI4H7FOB5LT5FPRWSR7I5B4FS3UU7G"
+      ]
+    },
+    "freeze": {
+      "min": 0,
+      "max": 1,
+      "keys": [
+        "GBT2KJDKUZYZTQPCSR57VZT5NJHI4H7FOB5LT5FPRWSR7I5B4FS3UU7G"
+      ]
+    },
+    "clawback": {
+      "min": 0,
+      "max": 1,
+      "keys": [
+        "GBT2KJDKUZYZTQPCSR57VZT5NJHI4H7FOB5LT5FPRWSR7I5B4FS3UU7G"
+      ]
+    },
+    "change_sac_admin": {
+      "min": 0,
+      "max": null,
+      "keys": []
+    }
+  }
 }

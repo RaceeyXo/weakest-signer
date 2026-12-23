@@ -1,8 +1,8 @@
 {
-  "schema": "weakest-signer/report/v1",
+  "schema": "weakest-signer/report/v2",
   "subject": "USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
   "network": "testnet",
-  "scannedLedger": 6369053,
+  "scannedLedger": 6407536,
   "sacContractId": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
   "sacAdmin": {
     "kind": "managed",
@@ -147,5 +147,35 @@
         ]
       }
     }
-  ]
+  ],
+  "keyCounts": {
+    "take_over_issuer": {
+      "min": 1,
+      "max": 1,
+      "keys": [
+        "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+      ]
+    },
+    "mint": {
+      "min": 0,
+      "max": 1,
+      "keys": [
+        "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+      ]
+    },
+    "freeze": {
+      "min": 1,
+      "max": 1,
+      "keys": [
+        "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+      ]
+    },
+    "change_sac_admin": {
+      "min": 1,
+      "max": 1,
+      "keys": [
+        "GBPC3ICFR6QPFNANV2C2DKSMMG4ANJUH7QIPLR6JMKFQB73VISAVOL7C"
+      ]
+    }
+  }
 }

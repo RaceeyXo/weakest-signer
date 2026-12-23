@@ -1,8 +1,8 @@
 {
-  "schema": "weakest-signer/report/v1",
+  "schema": "weakest-signer/report/v2",
   "subject": "NGNC:GCYVKU6SCKU2ONHEMT5POOGMWBKUTOUIN474YSPVLL77NXV3TDXPU7VS",
   "network": "testnet",
-  "scannedLedger": 6369053,
+  "scannedLedger": 6407537,
   "sacContractId": "CDDIE53FDJF2EMO4CER2BFK2CSOBR65OG6MMQ3IJ42ZAPVHMIW2BJZIZ",
   "sacAdmin": {
     "kind": "none"
@@ -43,5 +43,21 @@
         ]
       }
     }
-  ]
+  ],
+  "keyCounts": {
+    "take_over_issuer": {
+      "min": 1,
+      "max": 1,
+      "keys": [
+        "GCYVKU6SCKU2ONHEMT5POOGMWBKUTOUIN474YSPVLL77NXV3TDXPU7VS"
+      ]
+    },
+    "mint": {
+      "min": 1,
+      "max": 1,
+      "keys": [
+        "GCYVKU6SCKU2ONHEMT5POOGMWBKUTOUIN474YSPVLL77NXV3TDXPU7VS"
+      ]
+    }
+  }
 }
