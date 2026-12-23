@@ -9,11 +9,12 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.scripts.json",
     "test": "vitest run",
     "scan": "tsx src/cli.ts scan",
     "cli": "tsx src/cli.ts",
-    "gen-vector": "tsx scripts/gen-vector.ts"
+    "gen-vector": "tsx scripts/gen-vector.ts",
+    "demo:pool": "tsx scripts/pool-demo.ts"
   },
   "engines": {
     "node": ">=20"

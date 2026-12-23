@@ -19,7 +19,7 @@ jobs:
           cache: npm
           cache-dependency-path: scanner/package-lock.json
       - run: npm ci
-      - run: npx tsc --noEmit -p .
+      - run: npm run typecheck
       - run: npm test
 
   contract:
