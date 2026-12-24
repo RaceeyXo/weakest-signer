@@ -2,8 +2,8 @@
 export const REGISTRY_ID = 'CAMI7BTCA3MPBFLMCSXMCTNOB33C7ZK65DXVWFYVTJMVD3UMSCZSDHG2';
 /** sha256 of the project scanner's ML-DSA-65 public key. */
 export const SCANNER_ID = 'ef0d5a0618ac56140512a81979a10c4f4673bb2c1f9766ab20d72cbab53980c7';
-/** About one day of ledgers, the max_age_ledgers used in the README example. */
-export const MAX_AGE_LEDGERS = 17_280;
+/** About 30 days of ledgers: the limit the demo pool and the README example use. */
+export const MAX_AGE_LEDGERS = 518_400;
 export const EXPLORER = { testnet: 'https://stellar.expert/explorer/testnet', mainnet: 'https://stellar.expert/explorer/public' };
 
 type Example = { label: string; subject: string };

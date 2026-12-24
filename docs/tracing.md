@@ -1,0 +1,11 @@
+# Tracing contract admins
+
+How the scanner follows a Stellar Asset Contract admin that is itself a contract. Overview in the [README](../README.md#how-it-works).
+
+**Tracing contract admins.** When the SAC admin is a contract, the scanner follows it to the keys behind it:
+
+- **Role-gated admin contracts**, matched by **wasm hash** (never by name) to a profile written from the contract's published source (`scanner/src/profiles.ts`). For example, Circle's `FiatTokenAdmin` holds testnet USDC's SAC admin. Its `admin` role can `upgrade` the contract, which reaches every capability. The owner, `minter_asset_controller` and `blocklister` reach mint or freeze. Pending role transfers and the paused state are read too. Storage that the source does not explain leaves the contract untraced.
+- **The mainnet admins of USDT0, USDY, USTRY, CETES (LayerZero `SACManager`) and PYUSD (Paxos token admin)** keep their role members in persistent storage. The scanner reads every member of every role, and whoever can grant a role to themselves (`scanner/src/roles.ts`).
+- **Contracts that hold a role** are followed too (`scanner/src/layerzero.ts`). A LayerZero bridge can mint each of these five tokens, and the bridge's owner can replace its code. USDT0's bridge and admin contract both belong to one OneSig multisig: 3 of 5 secp256k1 keys. The bridge also mints on messages that LayerZero's verifiers approve. Those are not traced, so these five mint counts stay "at most".
+- **OpenZeppelin smart accounts** (stellar-accounts v0.8 layout), recognised by their storage. Every context rule is read and judged the way `do_check_auth` does: the caller picks one live rule for the call (Default, the target contract, or the account itself), and a rule without policies needs every signer. `External` signers are classified only by their **verifier's wasm hash**, from a pinned list (`scanner/src/verifiers.ts`).
+- A capability is forgeable through a contract if any route to it is. A route through something untraced is unknown. A contract can turn a verdict EXPOSED or UNKNOWN, but **never SAFE on its own**: profiles and the account layout are read from published source, not from a build verified against the deployed wasm. So "the SAC admin is an ML-DSA smart account and the issuer is locked" reads UNKNOWN, with the reason shown, until reproducible-build checks exist.
