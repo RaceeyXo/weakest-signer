@@ -288,7 +288,7 @@ For testnet USDC it also lists Circle's own two-step calls (`transfer_admin` / `
 
 ## Web page
 
-`web/` is a static page that runs the scanner's own analysis code in the browser. It opens with the committed mainnet results grouped by key count (read from `results/mainnet` at build time, with their date); pointing at a token shows its number, clicking it scans it live. Or pick mainnet or testnet and enter `CODE:ISSUER`. It leads with the number of stolen keys it takes to mint, then the quantum verdict, each capability's authority paths as a tree, the migration plan and, on testnet, the newest attestation from the project scanner in the registry, with what `check()` would return for it. Links of the form `#mainnet:CODE:ISSUER` (or `#CODE:ISSUER` for testnet) scan on open.
+`web/` is a static page that runs the scanner's own analysis code in the browser. It opens with the committed mainnet results grouped by key count (read from `results/mainnet` at build time, with their date); pointing at a token shows its lock (each ring is one key that has to be stolen, broken rings mean at most, a sealed sphere means no key can) and clicking it scans it live. Or pick mainnet or testnet and enter `CODE:ISSUER`. It leads with the number of stolen keys it takes to mint, then the quantum verdict, each capability's authority paths as a tree, the migration plan and, on testnet, the newest attestation from the project scanner in the registry, with what `check()` would return for it. Links of the form `#mainnet:CODE:ISSUER` (or `#CODE:ISSUER` for testnet) scan on open.
 
 ![The page showing mainnet USDC: at most 2 stolen keys to mint, 1 to freeze](docs/img/web-usdc.png)
 
