@@ -2,6 +2,10 @@
 
 **How many stolen keys does it take to print this token?**
 
+**Try it live: [weakest-signer.vercel.app](https://weakest-signer.vercel.app)** (scans mainnet and testnet in your browser)
+
+![Scanning mainnet USDT0: at most 3 stolen keys to mint](docs/img/web-usdt0.png)
+
 Every Stellar asset has someone who can **mint, freeze, claw back or take over** it. Weakest Signer follows that authority from the issuer account, through the Stellar Asset Contract admin and the contracts and smart accounts behind it, down to actual keys, and reports the smallest number of keys whose theft is enough.
 
 Real mainnet answers, 24 December 2026 ([all 12](results/mainnet/README.md)):
@@ -127,7 +131,7 @@ Last checked 24 December 2026. "Working" means it was run, not just written.
 | SAFE through a contract admin | Deliberately never: needs reproducible-build verification of the admin's wasm |
 | Batch mode (`scan-many`) | Working: 15 testnet assets scanned, reports and table in [`results/testnet/`](results/testnet/README.md) |
 | Mainnet | Scanning works: 12 assets, reports in [`results/mainnet/`](results/mainnet/README.md). The registry is not deployed there, so there are no mainnet attestations |
-| Web page (`web/`) | Working locally: built, and checked in headless Chromium against live mainnet (USDC, AQUA, BENJI) and testnet (USDC, with its attestation). `.github/workflows/pages.yml` deploys it to GitHub Pages on every push to main; not live until Pages is enabled for the repo |
+| Web page (`web/`) | Live at [weakest-signer.vercel.app](https://weakest-signer.vercel.app), checked there on 24 December with a mainnet USDT0 scan. Also checked in headless Chromium against live mainnet (USDC, AQUA, BENJI) and testnet (USDC, with its attestation). Vercel redeploys it on every push to main |
 | Migration hints | Working: every open or untraced finding carries a structured remedy, turned into an ordered plan with stellar-cli commands and role calls named from the admin contracts' sources. Printed by `scan`, shown on the page, stored in the JSON reports; unit tested. The issuer-lock command was run as printed on a throwaway 2-of-3 testnet issuer ([`c6bc0fd8…`](https://stellar.expert/explorer/testnet/tx/c6bc0fd8c137a70f5bfebee6ad559ad0359726bc10bf21d66cdcc8555cfec9eb)); the other steps have not been executed |
 | Reading attestations without a key | Working: the page and `src/registry.ts` read `Latest(scanner, subject)` straight from ledger storage and apply the same rule as `check`; unit tested and read live (USDC → EXPOSED, WSPQ → UNKNOWN, AQUA → none) |
 
@@ -293,7 +297,7 @@ cd scanner && npm ci && cd ../web && npm ci   # the page reuses scanner/node_mod
 npm run dev                                   # or: npm run build → web/dist, any static host
 ```
 
-Hosting: `vercel.json` and `web/vercel.json` hold the build settings for Vercel, so importing the repo works with the root directory set to either the repo root or `web` (with files outside the root directory included, the default). Alternatively, `.github/workflows/pages.yml` builds `web/` and publishes it to GitHub Pages (expected at `https://raceeyxo.github.io/weakest-signer/` once Pages is enabled with source "GitHub Actions").
+Hosting: the page runs on Vercel. `vercel.json` and `web/vercel.json` hold the build settings for Vercel, so importing the repo works with the root directory set to either the repo root or `web` (with files outside the root directory included, the default). Alternatively, `.github/workflows/pages.yml` builds `web/` and publishes it to GitHub Pages (expected at `https://raceeyxo.github.io/weakest-signer/` once Pages is enabled with source "GitHub Actions").
 
 ## How to run
 
