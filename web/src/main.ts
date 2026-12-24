@@ -9,6 +9,9 @@ import { buildTrees, CAPABILITY_ORDER, type TreeNode } from '../../scanner/src/t
 import type { Capability, Forgeable, Report, SacAdminSummary, Verdict } from '../../scanner/src/types.js';
 import { EXAMPLES, EXPLORER, MAX_AGE_LEDGERS, REGISTRY_ID, SCANNER_ID } from './config.js';
 
+/** Committed mainnet results, put in at build time by vite.config.ts. */
+declare const __BOARD__: { scanned: string; assets: { subject: string; min: number | null; max: number | null }[] };
+
 let net: NetworkConfig = NETWORKS.mainnet;
 
 /** Builds DOM with textContent only: nothing read from chain is parsed as HTML. */
@@ -229,6 +232,7 @@ const result = document.getElementById('result')!;
 let run = 0;
 async function scan(raw: string): Promise<void> {
   const mine = ++run;
+  showBoard(false);
   const text = raw.trim();
   result.hidden = true;
   result.replaceChildren();
@@ -263,6 +267,46 @@ async function scan(raw: string): Promise<void> {
 
 const examples = document.getElementById('examples')!;
 const picker = document.getElementById('network') as HTMLSelectElement;
+const board = document.getElementById('board')!;
+
+/** The board is the first screen on mainnet; once a scan starts, the short example list replaces it. */
+function showBoard(on: boolean): void {
+  board.hidden = !on;
+  examples.hidden = on;
+  document.getElementById('how')!.hidden = !on && net.name === 'mainnet';
+}
+
+/** Groups the committed results by how many keys it takes, fewest first. */
+function renderBoard(): void {
+  const day = new Date(`${__BOARD__.scanned}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  document.getElementById('board-title')!.textContent = `Keys it takes to print these mainnet tokens, ${day}`;
+  const groups = new Map<number, typeof __BOARD__.assets>();
+  for (const a of __BOARD__.assets) {
+    // "No key can" goes last, and a result with no number is left out.
+    if (a.max === null && a.min !== null) continue;
+    const n = a.max ?? Infinity;
+    groups.set(n, [...(groups.get(n) ?? []), a]);
+  }
+  document.getElementById('groups')!.replaceChildren(
+    ...[...groups].sort(([a], [b]) => a - b).map(([n, assets]) =>
+      h(
+        'div',
+        { class: `group ${n === Infinity ? 'k-none' : n <= 1 ? 'k-one' : 'k-many'}` },
+        h('h3', {}, h('span', { class: 'group-number' }, n === Infinity ? 'No key' : `${n}`), n === Infinity ? ' can' : n === 1 ? ' key' : ' keys'),
+        ...assets.sort((a, b) => a.subject.localeCompare(b.subject)).map((a) => {
+          const code = a.subject.split(':')[0]!;
+          const atMost = a.min !== a.max;
+          const b = h('button', { type: 'button', class: 'token', 'aria-label': `Scan ${code}${atMost ? ' (at most)' : ''}` }, h('span', {}, `${atMost ? '≤ ' : ''}${code}`), h('span', { class: 'go' }, 'Scan'));
+          b.addEventListener('click', () => {
+            input.value = a.subject;
+            void scan(a.subject);
+          });
+          return b;
+        }),
+      ),
+    ),
+  );
+}
 
 function setNetwork(name: NetworkConfig['name']): void {
   net = NETWORKS[name];
@@ -278,13 +322,16 @@ function setNetwork(name: NetworkConfig['name']): void {
     examples.append(b, ' ');
   }
 }
+renderBoard();
 setNetwork('mainnet');
+showBoard(true);
 picker.addEventListener('change', () => {
   run++; // drop any scan still running on the other network
   button.disabled = false;
   result.hidden = true;
   status.textContent = '';
   setNetwork(picker.value === 'testnet' ? 'testnet' : 'mainnet');
+  showBoard(net.name === 'mainnet');
 });
 
 form.addEventListener('submit', (e) => {

@@ -9,11 +9,11 @@
   </head>
   <body>
     <header>
-      <h1>Weakest Signer</h1>
+      <p class="brand"><a href="./">Weakest Signer</a></p>
+      <h1>How many stolen keys does it take to print this token?</h1>
       <p class="lede">
-        How many stolen keys does it take to print this token? Scan any Stellar asset to see who can mint, freeze, claw back or
-        take it over, and whether a quantum computer could forge their signatures. The scan runs in your browser and reads only
-        public Horizon and RPC servers.
+        For lending teams choosing collateral, and issuers protecting their keys. Scan any Stellar asset to see which keys can
+        mint, freeze, claw back or take it over.
       </p>
     </header>
 
@@ -31,8 +31,31 @@
         <div class="examples" id="examples" aria-label="Examples"></div>
       </form>
 
+      <section id="board" aria-labelledby="board-title" hidden>
+        <h2 id="board-title"></h2>
+        <div class="groups" id="groups"></div>
+        <p class="muted small">
+          <span class="nowrap">≤ means at most:</span> part of the authority could not be traced, so it might take fewer. A low
+          number is a question for the issuer, not proof of poor security: one key can be split among several people off chain.
+        </p>
+      </section>
+
       <p id="status" role="status" aria-live="polite"></p>
       <section id="result" hidden></section>
+
+      <section id="how">
+        <h2>How it works</h2>
+        <ol>
+          <li><strong>Follow the power.</strong> From the issuer account, through the asset's contract, to every contract and multisig behind it.</li>
+          <li><strong>Count the keys.</strong> The smallest set of keys whose theft is enough, and whether a quantum computer could forge them.</li>
+          <li>
+            <strong>Use the answer on chain.</strong> A signed verdict lets a contract say no.
+            <a href="https://stellar.expert/explorer/testnet/tx/4fbeb80559bba6db6e82527f378eddec07c47a2d1706ef0c44d55b0c1d945da4">See
+            our demo lending pool refuse a one-key token on testnet</a>.
+          </li>
+        </ol>
+        <p class="muted small">Scans run in your browser and read only public Horizon and RPC servers.</p>
+      </section>
     </main>
 
     <footer>
