@@ -293,7 +293,7 @@ cd scanner && npm ci && cd ../web && npm ci   # the page reuses scanner/node_mod
 npm run dev                                   # or: npm run build → web/dist, any static host
 ```
 
-Hosting: `vercel.json` holds the build settings for Vercel, so importing the repo there needs no other configuration (keep the root directory at the repo root). Alternatively, `.github/workflows/pages.yml` builds `web/` and publishes it to GitHub Pages (expected at `https://raceeyxo.github.io/weakest-signer/` once Pages is enabled with source "GitHub Actions").
+Hosting: `vercel.json` and `web/vercel.json` hold the build settings for Vercel, so importing the repo works with the root directory set to either the repo root or `web` (with files outside the root directory included, the default). Alternatively, `.github/workflows/pages.yml` builds `web/` and publishes it to GitHub Pages (expected at `https://raceeyxo.github.io/weakest-signer/` once Pages is enabled with source "GitHub Actions").
 
 ## How to run
 
