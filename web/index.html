@@ -5,56 +5,71 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Weakest Signer: how many stolen keys does it take to print this token?</title>
     <meta name="description" content="Scan any Stellar asset: how many stolen keys it takes to mint, freeze, claw back or take it over, and whether a quantum computer could forge them." />
+    <meta name="theme-color" content="#eceeef" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111315" media="(prefers-color-scheme: dark)" />
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
-    <header>
-      <p class="brand"><a href="./">Weakest Signer</a></p>
-      <h1>How many stolen keys does it take to print this token?</h1>
-      <p class="lede">
-        For lending teams choosing collateral, and issuers protecting their keys. Scan any Stellar asset to see which keys can
-        mint, freeze, claw back or take it over.
-      </p>
+    <header class="top">
+      <a class="brand" href="./">Weakest Signer</a>
+      <a href="https://github.com/RaceeyXo/weakest-signer">Source</a>
     </header>
 
     <main>
-      <form id="scan-form" autocomplete="off">
-        <label for="subject">Asset as <code>CODE:ISSUER</code></label>
-        <div class="row">
-          <select id="network" aria-label="Network">
-            <option value="mainnet">Mainnet</option>
-            <option value="testnet">Testnet</option>
-          </select>
-          <input id="subject" name="subject" spellcheck="false" required />
-          <button id="scan-button" type="submit">Scan</button>
+      <section class="hero">
+        <div class="ask">
+          <h1>How many stolen keys does it take to print <span id="hero-token" class="hero-token">this token?</span></h1>
+          <form id="scan-form" autocomplete="off">
+            <label for="subject">Scan any Stellar asset, as <code>CODE:ISSUER</code></label>
+            <div class="row">
+              <select id="network" aria-label="Network">
+                <option value="mainnet">Mainnet</option>
+                <option value="testnet">Testnet</option>
+              </select>
+              <input id="subject" name="subject" spellcheck="false" autocapitalize="off" required />
+              <button id="scan-button" type="submit">Scan</button>
+            </div>
+            <div class="examples" id="examples" aria-label="Examples"></div>
+          </form>
         </div>
-        <div class="examples" id="examples" aria-label="Examples"></div>
-      </form>
-
-      <section id="board" aria-labelledby="board-title" hidden>
-        <h2 id="board-title"></h2>
-        <div class="groups" id="groups"></div>
-        <p class="muted small">
-          <span class="nowrap">≤ means at most:</span> part of the authority could not be traced, so it might take fewer. A low
-          number is a question for the issuer, not proof of poor security: one key can be split among several people off chain.
-        </p>
+        <div class="answer">
+          <p id="hero-number" class="hero-number" aria-hidden="true"></p>
+          <p id="hero-caption" class="hero-caption"></p>
+        </div>
       </section>
 
       <p id="status" role="status" aria-live="polite"></p>
       <section id="result" hidden></section>
 
+      <section id="board" aria-labelledby="board-title" hidden>
+        <h2 id="board-title"></h2>
+        <div class="groups" id="groups"></div>
+        <p class="note">
+          ≤ means at most: part of the authority could not be traced, so it might take fewer. A low number is a question for the
+          issuer, not proof of poor security: one key can be split among several people off chain.
+        </p>
+      </section>
+
       <section id="how">
-        <h2>How it works</h2>
+        <h2>For lending teams choosing collateral, and issuers protecting their keys.</h2>
         <ol>
-          <li><strong>Follow the power.</strong> From the issuer account, through the asset's contract, to every contract and multisig behind it.</li>
-          <li><strong>Count the keys.</strong> The smallest set of keys whose theft is enough, and whether a quantum computer could forge them.</li>
           <li>
-            <strong>Use the answer on chain.</strong> A signed verdict lets a contract say no.
-            <a href="https://stellar.expert/explorer/testnet/tx/4fbeb80559bba6db6e82527f378eddec07c47a2d1706ef0c44d55b0c1d945da4">See
-            our demo lending pool refuse a one-key token on testnet</a>.
+            <h3>Follow the power</h3>
+            <p>From the issuer account, through the asset's contract, to every contract and multisig behind it.</p>
+          </li>
+          <li>
+            <h3>Count the keys</h3>
+            <p>The smallest set of keys whose theft is enough, and whether a quantum computer could forge them.</p>
+          </li>
+          <li>
+            <h3>Say no on chain</h3>
+            <p>
+              A signed verdict lets a contract refuse.
+              <a href="https://stellar.expert/explorer/testnet/tx/4fbeb80559bba6db6e82527f378eddec07c47a2d1706ef0c44d55b0c1d945da4">See
+              our demo lending pool refuse a one-key token on testnet</a>.
+            </p>
           </li>
         </ol>
-        <p class="muted small">Scans run in your browser and read only public Horizon and RPC servers.</p>
       </section>
     </main>
 
@@ -63,8 +78,8 @@
         Quantum verdicts: <strong>EXPOSED</strong> if any route can be taken with keys Shor's algorithm breaks (Ed25519, secp256r1, secp256k1);
         <strong>UNKNOWN</strong> if anything could not be traced; <strong>SAFE</strong> only when every route is closed and fully
         understood. A contract admin never yields SAFE on its own. Covers asset authority only; nothing here is audited.
-        <a href="https://github.com/RaceeyXo/weakest-signer">Source and threat model</a>.
       </p>
+      <p>Scans run in your browser and read only public Horizon and RPC servers.</p>
     </footer>
     <script type="module" src="./src/main.ts"></script>
   </body>

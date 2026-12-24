@@ -6,7 +6,7 @@ import { NETWORKS, type NetworkConfig } from '../../scanner/src/network.js';
 import { checkVerdict, readAttestation, verdictName, type AttestationRead } from '../../scanner/src/registry.js';
 import { parseSubject, scanAsset } from '../../scanner/src/scan.js';
 import { buildTrees, CAPABILITY_ORDER, type TreeNode } from '../../scanner/src/tree.js';
-import type { Capability, Forgeable, Report, SacAdminSummary, Verdict } from '../../scanner/src/types.js';
+import type { Capability, Forgeable, KeyCount, Report, SacAdminSummary, Verdict } from '../../scanner/src/types.js';
 import { EXAMPLES, EXPLORER, MAX_AGE_LEDGERS, REGISTRY_ID, SCANNER_ID } from './config.js';
 
 /** Committed mainnet results, put in at build time by vite.config.ts. */
@@ -53,11 +53,10 @@ function badge(f: Forgeable): HTMLElement {
   return h('span', { class: `badge f-${f}` }, FORGEABLE_LABEL[f]);
 }
 
-/** The headline: how many keys have to be stolen, and which ones would do. */
+/** Under the hero's number: why it is that number, which keys would do, and the other powers. */
 function renderKeyCount(report: Report): HTMLElement | null {
   const mint = report.keyCounts.mint;
   if (!mint) return null;
-  const level = mint.max === null ? (mint.min === null ? 'none' : 'unknown') : mint.max <= 1 ? 'one' : 'many';
   const others = CAPABILITY_ORDER.filter((c) => c !== 'mint').flatMap((c) => {
     const k = report.keyCounts[c];
     return k ? [h('dt', {}, CAPABILITY_LABEL[c]), h('dd', {}, describeKeyCount(k))] : [];
@@ -65,10 +64,8 @@ function renderKeyCount(report: Report): HTMLElement | null {
   const keyLabel = (k: string) => (/^G[A-Z2-7]{55}$/.test(k) ? idLink(k) : h('code', { title: k }, `${k.slice(0, 12)}…`));
   return h(
     'section',
-    { class: `keycount k-${level}` },
-    h('h2', {}, `How many stolen keys does it take to print ${report.subject.split(':')[0]}?`),
-    h('p', { class: 'keycount-number' }, describeKeyCount(mint)),
-    h('p', {}, explainKeyCount(mint)),
+    { class: 'keycount' },
+    h('h2', {}, explainKeyCount(mint)),
     mint.keys.length > 0 ? h('p', { class: 'muted' }, 'For example: ', ...mint.keys.flatMap((k, i) => (i ? [', ', keyLabel(k)] : [keyLabel(k)]))) : null,
     h('dl', {}, ...others),
     h('p', { class: 'muted small' }, 'Counts on-chain signing keys. An issuer may split one key among several people off chain (MPC or hardware custody), which nobody can see from the ledger.'),
@@ -246,6 +243,9 @@ async function scan(raw: string): Promise<void> {
   const link = net.name === 'mainnet' ? `mainnet:${text}` : text;
   if (decodeURIComponent(location.hash.slice(1)) !== link) history.replaceState(null, '', `#${link}`);
   button.disabled = true;
+  setHero(subject.code, null, 'Following every contract and key behind it…');
+  heroNumber.classList.add('is-busy');
+  scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
   status.textContent = `Scanning ${subject.code}… (issuer, SAC admin, and every contract and key behind it)`;
   try {
     const server = new rpc.Server(net.rpcUrl);
@@ -256,9 +256,12 @@ async function scan(raw: string): Promise<void> {
     if (mine !== run) return;
     result.replaceChildren(renderReport(report, attestation));
     result.hidden = false;
+    const mint = report.keyCounts.mint;
+    setHero(subject.code, mint ?? null, `${mint ? sentence(mint) : 'Not known'}. Scanned just now on ${net.name}.`);
     status.textContent = '';
   } catch (err) {
     if (mine !== run) return;
+    setHero(subject.code, null, 'No answer: the scan did not finish.');
     status.textContent = `Scan failed: ${err instanceof Error ? err.message : String(err)}. Check the issuer exists on ${net.name}.`;
   } finally {
     if (mine === run) button.disabled = false;
@@ -276,10 +279,36 @@ function showBoard(on: boolean): void {
   document.getElementById('how')!.hidden = !on && net.name === 'mainnet';
 }
 
-/** Groups the committed results by how many keys it takes, fewest first. */
+const heroToken = document.getElementById('hero-token')!;
+const heroNumber = document.getElementById('hero-number')!;
+const heroCaption = document.getElementById('hero-caption')!;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+/** The hero's question names a token and its number is the answer. `null` means there is no answer yet. */
+function setHero(code: string, k: KeyCountRange | null, caption: string): void {
+  // "No key can" is words, never a 0, which would read as "no key is needed".
+  const none = k !== null && k.min === null && k.max === null;
+  const text = k === null || (k.max === null && !none) ? '?' : none ? 'No key can' : `${k.max}`;
+  const atMost = k !== null && k.max !== null && k.min !== k.max;
+  heroToken.textContent = `${code}?`;
+  heroCaption.textContent = caption;
+  heroNumber.className = `hero-number${none ? ' is-words' : ''}${k !== null && k.max !== null && k.max <= 1 ? ' is-weak' : ''}`;
+  const glyph = h('span', { class: 'glyph' }, atMost ? h('span', { class: 'at-most' }, '≤') : null, text);
+  const changed = heroNumber.textContent !== glyph.textContent;
+  heroNumber.replaceChildren(glyph);
+  if (changed && !calm.matches) {
+    glyph.animate([{ transform: 'translateY(18%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+  }
+}
+
+type KeyCountRange = Pick<KeyCount, 'min' | 'max'>;
+const words = (k: KeyCountRange) => describeKeyCount({ min: k.min, max: k.max, keys: [] });
+const sentence = (k: KeyCountRange) => words(k).replace(/^./, (c) => c.toUpperCase());
+const day = new Date(`${__BOARD__.scanned}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** Groups the committed results by how many keys it takes, fewest first. Pointing at a token puts it in the hero. */
 function renderBoard(): void {
-  const day = new Date(`${__BOARD__.scanned}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-  document.getElementById('board-title')!.textContent = `Keys it takes to print these mainnet tokens, ${day}`;
+  document.getElementById('board-title')!.textContent = `${__BOARD__.assets.length} mainnet tokens, scanned ${day}`;
   const groups = new Map<number, typeof __BOARD__.assets>();
   for (const a of __BOARD__.assets) {
     // "No key can" goes last, and a result with no number is left out.
@@ -291,12 +320,20 @@ function renderBoard(): void {
     ...[...groups].sort(([a], [b]) => a - b).map(([n, assets]) =>
       h(
         'div',
-        { class: `group ${n === Infinity ? 'k-none' : n <= 1 ? 'k-one' : 'k-many'}` },
-        h('h3', {}, h('span', { class: 'group-number' }, n === Infinity ? 'No key' : `${n}`), n === Infinity ? ' can' : n === 1 ? ' key' : ' keys'),
+        { class: `group${n <= 1 ? ' is-weak' : ''}` },
+        h('h3', {}, n === Infinity ? 'No key can' : `${n} key${n === 1 ? '' : 's'}`),
         ...assets.sort((a, b) => a.subject.localeCompare(b.subject)).map((a) => {
           const code = a.subject.split(':')[0]!;
-          const atMost = a.min !== a.max;
-          const b = h('button', { type: 'button', class: 'token', 'aria-label': `Scan ${code}${atMost ? ' (at most)' : ''}` }, h('span', {}, `${atMost ? '≤ ' : ''}${code}`), h('span', { class: 'go' }, 'Scan'));
+          const b = h(
+            'button',
+            { type: 'button', class: 'token', 'aria-label': `Scan ${code}: ${words(a)}` },
+            h('span', {}, code),
+            a.min !== a.max ? h('span', { class: 'at-most' }, '≤') : null,
+          );
+          const show = () => setHero(code, a, `${sentence(a)}. Click to scan it live.`);
+          // Touch has no pointing: a tap goes straight to the scan.
+          b.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && show());
+          b.addEventListener('focus', () => b.matches(':focus-visible') && show());
           b.addEventListener('click', () => {
             input.value = a.subject;
             void scan(a.subject);
@@ -308,6 +345,12 @@ function renderBoard(): void {
   );
 }
 
+/** What the hero says before any scan: the first one-key token on mainnet, or nothing on testnet. */
+function resetHero(): void {
+  const first = __BOARD__.assets.filter((a) => a.max !== null).sort((a, b) => a.max! - b.max! || a.subject.localeCompare(b.subject))[0];
+  if (net.name === 'mainnet' && first) setHero(first.subject.split(':')[0]!, first, `${sentence(first)}. Scanned ${day}.`);
+  else setHero('this token', null, 'Scan an asset to find out.');
+}
 function setNetwork(name: NetworkConfig['name']): void {
   net = NETWORKS[name];
   picker.value = name;
@@ -325,6 +368,7 @@ function setNetwork(name: NetworkConfig['name']): void {
 renderBoard();
 setNetwork('mainnet');
 showBoard(true);
+resetHero();
 picker.addEventListener('change', () => {
   run++; // drop any scan still running on the other network
   button.disabled = false;
@@ -332,6 +376,7 @@ picker.addEventListener('change', () => {
   status.textContent = '';
   setNetwork(picker.value === 'testnet' ? 'testnet' : 'mainnet');
   showBoard(net.name === 'mainnet');
+  resetHero();
 });
 
 form.addEventListener('submit', (e) => {
