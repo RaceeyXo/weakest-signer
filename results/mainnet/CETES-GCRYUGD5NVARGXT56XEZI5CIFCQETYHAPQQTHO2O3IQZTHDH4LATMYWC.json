@@ -2,12 +2,12 @@
   "schema": "weakest-signer/report/v2",
   "subject": "CETES:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
   "network": "mainnet",
-  "scannedLedger": 66153987,
+  "scannedLedger": 66164092,
   "sacContractId": "CAL6ER2TI6CTRAY6BFXWNWA7WTYXUXTQCHUBCIBU5O6KM3HJFG6Z6VXV",
   "sacAdmin": {
-    "kind": "contract",
+    "kind": "managed",
     "id": "CBMFDHFS3KVGK6FL5TCAY75OCDKY656DEA4ORWTFAAZRUHFQGJ3IVZL3",
-    "detail": "SAC admin is a contract (wasm fb3b52caecc6…) with no known profile and not a recognised smart account; its rules are not traced"
+    "detail": "LayerZero SACManager"
   },
   "verdict": "EXPOSED",
   "findings": [
@@ -98,53 +98,125 @@
     {
       "capability": "mint",
       "path": [
-        "SAC admin contract CBMFD…VZL3"
+        "SAC admin LayerZero SACManager CBMFD…VZL3",
+        "owner → grant itself UPGRADER_ROLE → upgrade (replaces the contract code)",
+        "held by GADMI…PROD",
+        "med threshold needs weight 3",
+        "quantum-vulnerable weight 5 of 5 (GAENT…4ELZ, GAQW5…4UHG, GAWR6…3VIP, GBRQN…EQFF, GBY2S…ANVV)"
       ],
-      "forgeable": "unknown",
-      "reason": "SAC admin is a contract (wasm fb3b52caecc6…) with no known profile and not a recognised smart account; its rules are not traced",
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold (3 of 3 routes forgeable)",
       "remedy": {
-        "kind": "trace_contract",
+        "kind": "rotate_roles",
         "contract": "CBMFDHFS3KVGK6FL5TCAY75OCDKY656DEA4ORWTFAAZRUHFQGJ3IVZL3",
-        "reason": "SAC admin is a contract (wasm fb3b52caecc6…) with no known profile and not a recognised smart account; its rules are not traced"
+        "profile": "LayerZero SACManager",
+        "routes": [
+          {
+            "via": "owner → grant itself UPGRADER_ROLE → upgrade (replaces the contract code)",
+            "step": "the owner calls begin_ownership_transfer(new_owner, ttl), then the new owner calls accept_ownership()"
+          },
+          {
+            "via": "role \"UPGRADER_ROLE\" → upgrade (replaces the contract code)",
+            "step": "the owner calls grant_role(new_holder, \"UPGRADER_ROLE\", owner), then revoke_role(GADMINCJQHAQ2B5ZUBCM3RRQ2SN2HNYJJSRC5PB2HPGFEGNH3632PROD, \"UPGRADER_ROLE\", owner)"
+          },
+          {
+            "via": "role \"MINTER_ROLE\" → mint",
+            "step": "the owner calls grant_role(new_holder, \"MINTER_ROLE\", owner), then revoke_role(CCKPRO3P3Q6IZPVO4VVMBD7A5XXQHIALVTAS5VZ7D2D7V6VBJXRV5BC6, \"MINTER_ROLE\", owner)"
+          }
+        ]
       }
     },
     {
       "capability": "change_sac_admin",
       "path": [
-        "SAC admin contract CBMFD…VZL3"
+        "SAC admin LayerZero SACManager CBMFD…VZL3",
+        "owner → grant itself UPGRADER_ROLE → upgrade (replaces the contract code)",
+        "held by GADMI…PROD",
+        "med threshold needs weight 3",
+        "quantum-vulnerable weight 5 of 5 (GAENT…4ELZ, GAQW5…4UHG, GAWR6…3VIP, GBRQN…EQFF, GBY2S…ANVV)"
       ],
-      "forgeable": "unknown",
-      "reason": "SAC admin is a contract (wasm fb3b52caecc6…) with no known profile and not a recognised smart account; its rules are not traced",
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold (3 of 3 routes forgeable)",
       "remedy": {
-        "kind": "trace_contract",
+        "kind": "rotate_roles",
         "contract": "CBMFDHFS3KVGK6FL5TCAY75OCDKY656DEA4ORWTFAAZRUHFQGJ3IVZL3",
-        "reason": "SAC admin is a contract (wasm fb3b52caecc6…) with no known profile and not a recognised smart account; its rules are not traced"
+        "profile": "LayerZero SACManager",
+        "routes": [
+          {
+            "via": "owner → grant itself UPGRADER_ROLE → upgrade (replaces the contract code)",
+            "step": "the owner calls begin_ownership_transfer(new_owner, ttl), then the new owner calls accept_ownership()"
+          },
+          {
+            "via": "role \"UPGRADER_ROLE\" → upgrade (replaces the contract code)",
+            "step": "the owner calls grant_role(new_holder, \"UPGRADER_ROLE\", owner), then revoke_role(GADMINCJQHAQ2B5ZUBCM3RRQ2SN2HNYJJSRC5PB2HPGFEGNH3632PROD, \"UPGRADER_ROLE\", owner)"
+          },
+          {
+            "via": "role \"ADMIN_MANAGER_ROLE\" → set_admin",
+            "step": "the owner calls grant_role(new_holder, \"ADMIN_MANAGER_ROLE\", owner), then revoke_role(GADMINCJQHAQ2B5ZUBCM3RRQ2SN2HNYJJSRC5PB2HPGFEGNH3632PROD, \"ADMIN_MANAGER_ROLE\", owner)"
+          }
+        ]
       }
     },
     {
       "capability": "freeze",
       "path": [
-        "SAC admin contract CBMFD…VZL3"
+        "SAC admin LayerZero SACManager CBMFD…VZL3",
+        "owner → grant itself UPGRADER_ROLE → upgrade (replaces the contract code)",
+        "held by GADMI…PROD",
+        "med threshold needs weight 3",
+        "quantum-vulnerable weight 5 of 5 (GAENT…4ELZ, GAQW5…4UHG, GAWR6…3VIP, GBRQN…EQFF, GBY2S…ANVV)"
       ],
-      "forgeable": "unknown",
-      "reason": "SAC admin is a contract (wasm fb3b52caecc6…) with no known profile and not a recognised smart account; its rules are not traced",
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold (3 of 3 routes forgeable)",
       "remedy": {
-        "kind": "trace_contract",
+        "kind": "rotate_roles",
         "contract": "CBMFDHFS3KVGK6FL5TCAY75OCDKY656DEA4ORWTFAAZRUHFQGJ3IVZL3",
-        "reason": "SAC admin is a contract (wasm fb3b52caecc6…) with no known profile and not a recognised smart account; its rules are not traced"
+        "profile": "LayerZero SACManager",
+        "routes": [
+          {
+            "via": "owner → grant itself UPGRADER_ROLE → upgrade (replaces the contract code)",
+            "step": "the owner calls begin_ownership_transfer(new_owner, ttl), then the new owner calls accept_ownership()"
+          },
+          {
+            "via": "role \"UPGRADER_ROLE\" → upgrade (replaces the contract code)",
+            "step": "the owner calls grant_role(new_holder, \"UPGRADER_ROLE\", owner), then revoke_role(GADMINCJQHAQ2B5ZUBCM3RRQ2SN2HNYJJSRC5PB2HPGFEGNH3632PROD, \"UPGRADER_ROLE\", owner)"
+          },
+          {
+            "via": "role \"BLACKLISTER_ROLE\" → set_authorized",
+            "step": "the owner calls grant_role(new_holder, \"BLACKLISTER_ROLE\", owner), then revoke_role(GADMINCJQHAQ2B5ZUBCM3RRQ2SN2HNYJJSRC5PB2HPGFEGNH3632PROD, \"BLACKLISTER_ROLE\", owner)"
+          }
+        ]
       }
     },
     {
       "capability": "clawback",
       "path": [
-        "SAC admin contract CBMFD…VZL3"
+        "SAC admin LayerZero SACManager CBMFD…VZL3",
+        "owner → grant itself UPGRADER_ROLE → upgrade (replaces the contract code)",
+        "held by GADMI…PROD",
+        "med threshold needs weight 3",
+        "quantum-vulnerable weight 5 of 5 (GAENT…4ELZ, GAQW5…4UHG, GAWR6…3VIP, GBRQN…EQFF, GBY2S…ANVV)"
       ],
-      "forgeable": "unknown",
-      "reason": "SAC admin is a contract (wasm fb3b52caecc6…) with no known profile and not a recognised smart account; its rules are not traced",
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold (3 of 3 routes forgeable)",
       "remedy": {
-        "kind": "trace_contract",
+        "kind": "rotate_roles",
         "contract": "CBMFDHFS3KVGK6FL5TCAY75OCDKY656DEA4ORWTFAAZRUHFQGJ3IVZL3",
-        "reason": "SAC admin is a contract (wasm fb3b52caecc6…) with no known profile and not a recognised smart account; its rules are not traced"
+        "profile": "LayerZero SACManager",
+        "routes": [
+          {
+            "via": "owner → grant itself UPGRADER_ROLE → upgrade (replaces the contract code)",
+            "step": "the owner calls begin_ownership_transfer(new_owner, ttl), then the new owner calls accept_ownership()"
+          },
+          {
+            "via": "role \"UPGRADER_ROLE\" → upgrade (replaces the contract code)",
+            "step": "the owner calls grant_role(new_holder, \"UPGRADER_ROLE\", owner), then revoke_role(GADMINCJQHAQ2B5ZUBCM3RRQ2SN2HNYJJSRC5PB2HPGFEGNH3632PROD, \"UPGRADER_ROLE\", owner)"
+          },
+          {
+            "via": "role \"CLAWBACK_ROLE\" → clawback",
+            "step": "the owner calls grant_role(new_holder, \"CLAWBACK_ROLE\", owner), then revoke_role(GADMINCJQHAQ2B5ZUBCM3RRQ2SN2HNYJJSRC5PB2HPGFEGNH3632PROD, \"CLAWBACK_ROLE\", owner)"
+          }
+        ]
       }
     }
   ],
@@ -168,7 +240,7 @@
       ]
     },
     "freeze": {
-      "min": 0,
+      "min": 3,
       "max": 3,
       "keys": [
         "GAENTBJOHXAUUERDKE242SIVUJYDQEUDACHN4MNNTUDZKC6JI6TY4ELZ",
@@ -177,7 +249,7 @@
       ]
     },
     "clawback": {
-      "min": 0,
+      "min": 3,
       "max": 3,
       "keys": [
         "GAENTBJOHXAUUERDKE242SIVUJYDQEUDACHN4MNNTUDZKC6JI6TY4ELZ",
@@ -186,9 +258,13 @@
       ]
     },
     "change_sac_admin": {
-      "min": 0,
-      "max": null,
-      "keys": []
+      "min": 3,
+      "max": 3,
+      "keys": [
+        "GAENTBJOHXAUUERDKE242SIVUJYDQEUDACHN4MNNTUDZKC6JI6TY4ELZ",
+        "GAQW5UGB7IFES4R4HZ7PGEX5ZJ336QYX5LKQ6N7K7DPXMJZGKNXB4UHG",
+        "GAWR6H5ICMJFHGWX6FQSVMDCZAZAMDZX75YGJGXDMR7K4DVNSGP73VIP"
+      ]
     }
   }
 }

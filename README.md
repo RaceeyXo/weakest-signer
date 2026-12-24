@@ -4,7 +4,7 @@
 
 Every Stellar asset has someone who can **mint, freeze, claw back or take over** it. Weakest Signer follows that authority from the issuer account, through the Stellar Asset Contract admin and the contracts and smart accounts behind it, down to actual keys, and reports the smallest number of keys whose theft is enough.
 
-Real mainnet answers, 23 December 2026 ([all 12](results/mainnet/README.md)):
+Real mainnet answers, 24 December 2026 ([all 12](results/mainnet/README.md)):
 
 | Asset | Stolen keys needed to mint | Forgeable by a quantum computer? |
 |---|---|---|
@@ -13,7 +13,7 @@ Real mainnet answers, 23 December 2026 ([all 12](results/mainnet/README.md)):
 | USDC | **at most 2 keys** | yes |
 | BENJI, MGUSD | **1 key** | yes |
 | USDY, PYUSD | **at most 1 key** | yes |
-| USDT0 | **not known** (untraced admin contract) | not known |
+| USTRY, CETES, USDT0 | **at most 3 keys** | yes |
 
 "At most" means part of the authority runs through something the scanner could not trace, so it might take fewer. These are on-chain signing keys: an issuer can split one key among several people off chain (MPC, hardware custody), which the ledger does not show. A low number is a question to ask the issuer, not proof of poor security.
 
@@ -61,11 +61,13 @@ Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hac
 
 **Key count.** For each capability the scanner builds an and/or formula over keys (signer weights and thresholds, role holders, smart-account rules) and searches for the smallest set of distinct keys that satisfies it (`scanner/src/keycount.ts`). The easiest route wins, a key shared by two roles counts once, and reaching a lower high threshold counts as a way past a higher medium one. Untraced parts are assumed useless for the upper bound and free for the lower bound, so an unknown never turns into an exact number. The key count is in the report, not in the on-chain attestation, which carries the quantum verdict and the report hash.
 
-**Quantum verdicts.** `EXPOSED` if any capability is forgeable with Ed25519 alone. `UNKNOWN` if any path runs through something not traced. `SAFE` only when every path is closed. The scanner never reports SAFE over an unknown.
+**Quantum verdicts.** `EXPOSED` if any capability is forgeable with quantum-vulnerable keys alone (Ed25519, secp256r1, secp256k1). `UNKNOWN` if any path runs through something not traced. `SAFE` only when every path is closed. The scanner never reports SAFE over an unknown.
 
 **Tracing contract admins.** When the SAC admin is a contract, the scanner follows it to the keys behind it:
 
-- **Role-gated admin contracts**, matched by **wasm hash** (never by name) to a profile written from the contract's published source (`scanner/src/profiles.ts`). The first profile is Circle's `FiatTokenAdmin`, which holds testnet USDC's SAC admin. Its `admin` role can `upgrade` the contract, which reaches every capability. The owner, `minter_asset_controller` and `blocklister` reach mint or freeze. Pending role transfers and the paused state are read too. Storage that the source does not explain leaves the contract untraced.
+- **Role-gated admin contracts**, matched by **wasm hash** (never by name) to a profile written from the contract's published source (`scanner/src/profiles.ts`). For example, Circle's `FiatTokenAdmin` holds testnet USDC's SAC admin. Its `admin` role can `upgrade` the contract, which reaches every capability. The owner, `minter_asset_controller` and `blocklister` reach mint or freeze. Pending role transfers and the paused state are read too. Storage that the source does not explain leaves the contract untraced.
+- **The mainnet admins of USDT0, USDY, USTRY, CETES (LayerZero `SACManager`) and PYUSD (Paxos token admin)** keep their role members in persistent storage. The scanner reads every member of every role, and whoever can grant a role to themselves (`scanner/src/roles.ts`).
+- **Contracts that hold a role** are followed too (`scanner/src/layerzero.ts`). A LayerZero bridge can mint each of these five tokens, and the bridge's owner can replace its code. USDT0's bridge and admin contract both belong to one OneSig multisig: 3 of 5 secp256k1 keys. The bridge also mints on messages that LayerZero's verifiers approve. Those are not traced, so these five mint counts stay "at most".
 - **OpenZeppelin smart accounts** (stellar-accounts v0.8 layout), recognised by their storage. Every context rule is read and judged the way `do_check_auth` does: the caller picks one live rule for the call (Default, the target contract, or the account itself), and a rule without policies needs every signer. `External` signers are classified only by their **verifier's wasm hash**, from a pinned list (`scanner/src/verifiers.ts`).
 - A capability is forgeable through a contract if any route to it is. A route through something untraced is unknown. A contract can turn a verdict EXPOSED or UNKNOWN, but **never SAFE on its own**: profiles and the account layout are read from published source, not from a build verified against the deployed wasm. So "the SAC admin is an ML-DSA smart account and the issuer is locked" reads UNKNOWN, with the reason shown, until reproducible-build checks exist.
 
@@ -104,11 +106,11 @@ It is not a real lending market: one unit of collateral counts as one unit of XL
 
 ## Status
 
-Last checked 23 December 2026. "Working" means it was run, not just written.
+Last checked 24 December 2026. "Working" means it was run, not just written.
 
 | Part | State |
 |---|---|
-| Key count (fewest stolen keys per capability) | Working: unit tested, and run live on 12 mainnet and 15 testnet assets. Smart-account policies, unprofiled admin contracts and unpinned verifiers are untraced, so those counts are "at most" or "not known" |
+| Key count (fewest stolen keys per capability) | Working: unit tested, and run live on 12 mainnet and 15 testnet assets. Smart-account policies, unprofiled admin contracts, LayerZero message verification and unpinned verifiers are untraced, so those counts are "at most" or "not known" |
 | Authority analysis (issuer + SAC admin as G-address) | Working: unit tested, and run live on testnet (outputs below) |
 | ML-DSA-65 signing, shared test vector with the contract | Working: tested in TypeScript and Rust, and verified on chain by the testnet `attest` calls below |
 | Attestation registry contract | Working: 10 tests against the real Soroban host function; deployed on testnet |
@@ -116,7 +118,9 @@ Last checked 23 December 2026. "Working" means it was run, not just written.
 | Submitting attestations (`register`, `attest`) and reading them (`check`) | Working on testnet, end to end: tx hashes below |
 | Demo lending pool (`contracts/demo-pool`) | Working: 10 tests with the real registry and real ML-DSA signatures; run twice end to end on testnet with `npm run demo:pool`. A demonstration, not a lending market |
 | Rejections on chain | Tampered ML-DSA signature and unregistered scanner: rejected live on testnet (in simulation, so there is no failed tx). Replay of an older scan and wrong network: unit tested only |
-| Tracing role-gated admin contracts | Working for Circle `FiatTokenAdmin` (testnet USDC and EURC) and the M0 MGUSD Minter Gateway (testnet TMGUSD): unit tested and run live. Any other admin contract (e.g. USDT0, testnet PYUSD's admin) reports its findings as UNKNOWN with the wasm hash |
+| Tracing role-gated admin contracts | Working for Circle `FiatTokenAdmin` (testnet USDC and EURC), the M0 MGUSD Minter Gateway (testnet TMGUSD), LayerZero `SACManager` (mainnet USDT0, USDY, USTRY, CETES) and the Paxos token admin (mainnet PYUSD): unit tested and run live. Any other admin contract (e.g. testnet PYUSD's admin) reports its findings as UNKNOWN with the wasm hash |
+| Tracing contracts that hold a role | Working for the LayerZero bridges of the five mainnet tokens above and the OneSig multisig behind USDT0: unit tested and run live. OneSig's own Stellar source is not published, so its count is "at most" |
+| Profiles checked against the deployed bytecode | LayerZero: `checks/admin-bytecode/run.sh` downloads 8 mainnet contracts by hash and runs them locally. 9 tests pass, including 3 stolen OneSig keys taking USDT0's minter role and 2 failing to. Paxos: a local build of the source differs from the mainnet code only in the numbering of two functions, compared by hand on 24 December. These checks cover the role rules, not every function, and are not part of CI |
 | Tracing OpenZeppelin smart accounts | Working: unit tested, and run live on two testnet accounts (ML-DSA signer → UNKNOWN, Ed25519 signer → EXPOSED) |
 | ML-DSA / Ed25519 verifiers | 2 pinned by wasm hash, both seen on testnet: nido ML-DSA-65 verifier, OpenZeppelin ed25519 example. Not found: Bellwether, Starseal, Woxie, Perch |
 | Smart-account policies (thresholds, spending limits) | Not traced: a rule with policies reports UNKNOWN |
@@ -344,6 +348,9 @@ scanner/src/attest.ts             ML-DSA-65 message format and signing
 scanner/src/horizon.ts, sac.ts    reading issuer accounts and SAC admins
 scanner/src/trace.ts              following a contract SAC admin to the keys behind it
 scanner/src/profiles.ts           admin-contract profiles, pinned by wasm hash (Circle FiatTokenAdmin, M0 MGUSD Minter Gateway)
+scanner/src/layerzero.ts          LayerZero SACManager, bridge and OneSig profiles
+scanner/src/paxos.ts              Paxos token admin profile
+scanner/src/roles.ts, storage.ts  reading role lists and storage keys, shared by the profiles
 scanner/src/smart_account.ts      reading OpenZeppelin smart-account rules from storage
 scanner/src/verifiers.ts          signature verifier contracts, pinned by wasm hash
 scanner/src/batch.ts              asset lists and the summary table for scan-many
@@ -356,6 +363,7 @@ web/                              static page (Vite): scan in the browser, show 
 results/                          committed batch results: README table and one JSON report per asset
 scanner/scripts/gen-vector.ts     regenerates the vector the Rust tests use
 scanner/scripts/pool-demo.ts      runs the whole story on testnet with throwaway keys
+checks/admin-bytecode/            runs the mainnet LayerZero contracts locally against the profile rules
 docs/threat-model.md              what the verdict does and does not claim
 ```
 
@@ -363,7 +371,7 @@ docs/threat-model.md              what the verdict does and does not claim
 
 - A key count is about signing keys on chain. It cannot see off-chain key splitting, who holds a key, or whether two keys belong to one person.
 - A verdict covers asset authority only. It does not say holders' accounts, validators, bridges or anchors are safe.
-- Hash (`sha256_hash`) and pre-authorised transaction signers are treated as not forgeable by Shor's algorithm. secp256r1 (WebAuthn/passkey) signers are treated as forgeable, like Ed25519.
+- Hash (`sha256_hash`) and pre-authorised transaction signers are treated as not forgeable by Shor's algorithm. secp256r1 (WebAuthn/passkey) and secp256k1 (Ethereum-style) signers are treated as forgeable, like Ed25519.
 - Contract admins are traced from published source matched to a wasm hash. That match is not a reproducible build, which is why a contract admin can never make a verdict SAFE.
 - The on-chain ML-DSA host function relies on the RustCrypto `ml-dsa` crate, which has not been independently audited. Nothing here is audited.
 

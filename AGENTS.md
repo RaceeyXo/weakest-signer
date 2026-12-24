@@ -38,7 +38,7 @@ stellar contract build          # plain cargo needs STELLAR_CLI_VERSION set; use
 - [x] When the SAC admin is a contract, identify OpenZeppelin `stellar-accounts` smart accounts (v0.8) and read their context rules and signers. (`src/smart_account.ts`; layout unchanged in v0.9.0-rc.1.)
 - [~] Classify a signer as `ml_dsa` when its verifier contract is a known ML-DSA verifier (pinned in `src/verifiers.ts`, by wasm hash only). Pinned: nido ML-DSA-65 verifier, OZ ed25519 example. Still to find and pin: Bellwether, Starseal, Woxie, Perch (no public source or deployment found on 19 Dec).
 - [x] A rule is forgeable only if every signer it requires is Shor-vulnerable. Modelled as `SacAdmin` kinds `smart_account` and `managed`, tested in `authority.test.ts`.
-- [~] Recognise role-gated admin contracts and follow the minter. Done for Circle `FiatTokenAdmin` (testnet USDC, EURC) and the M0 MGUSD Minter Gateway (testnet TMGUSD) in `src/profiles.ts`. Still to profile: USDT0, and the unprofiled testnet admins `3f50f7eb148a…` (PYUSD) and `dff84c2723ec…` (TMGUSD `GDXJ…`).
+- [~] Recognise role-gated admin contracts and follow the minter. Done for Circle `FiatTokenAdmin` (testnet USDC, EURC) and the M0 MGUSD Minter Gateway (testnet TMGUSD) in `src/profiles.ts`. Still to profile: the unprofiled testnet admins `3f50f7eb148a…` (PYUSD) and `dff84c2723ec…` (TMGUSD `GDXJ…`).
 - [x] Anything else stays `UNKNOWN` with a reason.
 - [ ] Lift the "never SAFE through a contract" cap only with a reproducible build of the admin's wasm (rebuild from source, compare hashes).
 - [ ] Trace OZ policies (simple/weighted threshold) instead of reporting UNKNOWN.
@@ -46,7 +46,8 @@ stellar contract build          # plain cargo needs STELLAR_CLI_VERSION set; use
 ### Day 6–8 (Dec 23–25): something people use
 - [x] Batch mode: `scan-many assets.txt` producing a table. Testnet (15 assets) and mainnet (12) in `results/`. Behind an HTTPS proxy, set `NODE_USE_ENV_PROXY=1`.
 - [x] Lead with the key count: "how many stolen keys does it take to print this token?" (`src/keycount.ts`); quantum risk is the second question.
-- [ ] Profile the mainnet admin contracts still untraced: PYUSD `ae6886984039…`, USDT0 `82aebc69ff83…`, USDY `1e5c228ae575…`, USTRY/CETES `fb3b52caecc6…`.
+- [x] Profile the mainnet admin contracts: PYUSD (`src/paxos.ts`), USDT0, USDY, USTRY and CETES (`src/layerzero.ts`), with the bridges and the OneSig multisig behind them. `checks/admin-bytecode/run.sh` runs the deployed LayerZero bytecode against the rules; run it after changing `src/layerzero.ts`.
+- [ ] Trace LayerZero message verification (the verifier set behind each bridge), which keeps five mint counts at "at most".
 - [x] A web page (static, Vite or plain HTML) that takes `CODE:ISSUER`, shows the authority path as a small tree, and shows the on-chain attestation if one exists. (`web/`; checked in headless Chromium against testnet. Deployed by `.github/workflows/pages.yml` once Pages is enabled.)
 - [x] A migration hint per finding: e.g. "close the issuer path, set SAC admin to an ML-DSA smart account" with the exact operations. (`Finding.remedy` set in `authority.ts`, rendered by `src/migrate.ts`; in `scan`, the page and the JSON reports. The lock command was run on a throwaway testnet issuer; the rest is not executed.)
 

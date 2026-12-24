@@ -2,7 +2,7 @@
   "schema": "weakest-signer/report/v2",
   "subject": "EURC:GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2",
   "network": "mainnet",
-  "scannedLedger": 66153986,
+  "scannedLedger": 66164091,
   "sacContractId": "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV",
   "sacAdmin": {
     "kind": "managed",

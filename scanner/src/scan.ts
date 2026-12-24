@@ -59,7 +59,7 @@ async function loadHolders(horizonUrl: string, issuer: ClassicAccount, admin: Sa
     if (h.kind === 'account') h.account = await load(h.id);
     else if (h.kind === 'smart_account') {
       await Promise.all(h.smart.rules.flatMap((r) => r.signers.map((s) => (s.kind === 'delegated' ? visit(s.holder) : undefined))));
-    }
+    } else if (h.kind === 'controlled') await Promise.all(h.ways.flatMap((w) => w.holders.map(visit)));
   };
   if (admin.kind === 'account') admin.account = await load(admin.id);
   else if (admin.kind === 'smart_account') await visit({ kind: 'smart_account', id: admin.id, smart: admin.smart });

@@ -142,6 +142,19 @@ function smartAuth(smart: SmartAccount, target: string, depth = 0): Auth {
 
 function holderAuth(h: Holder, target: string, depth = 0): Auth {
   if (h.kind === 'smart_account') return smartAuth(h.smart, target, depth);
+  if (h.kind === 'multisig') {
+    const signers: Auth = {
+      kind: 'weight',
+      needed: h.threshold,
+      members: h.signers.map((s) => ({ auth: { kind: 'key', key: s.key }, weight: 1 })),
+    };
+    return h.untraced ? any([signers, UNTRACED]) : signers;
+  }
+  if (h.kind === 'controlled') {
+    if (depth > 2) return UNTRACED;
+    const ways = h.ways.map((w) => (w.holders.length === 0 ? UNTRACED : all(w.holders.map((x) => holderAuth(x, h.id, depth + 1)))));
+    return any(h.untraced ? [...ways, UNTRACED] : ways);
+  }
   // Soroban require_auth on a G-address checks the medium threshold.
   return h.kind === 'account' && h.account ? accountAuth(h.account, 'med') : UNTRACED;
 }

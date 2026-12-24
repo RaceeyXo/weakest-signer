@@ -1,0 +1,14 @@
+# Not part of the main workspace: it needs contract code downloaded from mainnet (see run.sh).
+[package]
+name = "admin-bytecode"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[workspace]
+
+[dev-dependencies]
+soroban-sdk = { version = "30.1.0", features = ["testutils"] }
+k256 = { version = "0.13.4", features = ["ecdsa"] }
+sha3 = "0.10.9"

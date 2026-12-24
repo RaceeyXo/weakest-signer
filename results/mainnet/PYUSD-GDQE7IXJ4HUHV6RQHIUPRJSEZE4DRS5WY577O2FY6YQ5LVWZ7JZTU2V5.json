@@ -2,12 +2,12 @@
   "schema": "weakest-signer/report/v2",
   "subject": "PYUSD:GDQE7IXJ4HUHV6RQHIUPRJSEZE4DRS5WY577O2FY6YQ5LVWZ7JZTU2V5",
   "network": "mainnet",
-  "scannedLedger": 66153986,
+  "scannedLedger": 66164091,
   "sacContractId": "CCCRWH6Q3FNP3I2I57BDLM5AFAT7O6OF6GKQOC6SSJNDAVRZ57SPHGU2",
   "sacAdmin": {
-    "kind": "contract",
+    "kind": "managed",
     "id": "CAKBVGHJIK2HPP5JPT2UOP27O2IMKIUUCFGP3LOOMGCZLE3NP73Z44H6",
-    "detail": "SAC admin is a contract (wasm ae6886984039…) with no known profile and not a recognised smart account; its rules are not traced"
+    "detail": "Paxos token admin"
   },
   "verdict": "EXPOSED",
   "findings": [
@@ -82,53 +82,113 @@
     {
       "capability": "mint",
       "path": [
-        "SAC admin contract CAKBV…44H6"
+        "SAC admin Paxos token admin CAKBV…44H6",
+        "Admin → upgrade (replaces the contract code)",
+        "held by GBBTC…2LGW",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GBBTC…2LGW)"
       ],
-      "forgeable": "unknown",
-      "reason": "SAC admin is a contract (wasm ae6886984039…) with no known profile and not a recognised smart account; its rules are not traced",
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold (6 of 6 routes forgeable)",
       "remedy": {
-        "kind": "trace_contract",
+        "kind": "rotate_roles",
         "contract": "CAKBVGHJIK2HPP5JPT2UOP27O2IMKIUUCFGP3LOOMGCZLE3NP73Z44H6",
-        "reason": "SAC admin is a contract (wasm ae6886984039…) with no known profile and not a recognised smart account; its rules are not traced"
+        "profile": "Paxos token admin",
+        "routes": [
+          {
+            "via": "Admin → upgrade (replaces the contract code)",
+            "step": "the admin calls transfer_admin_role(new_admin, live_until_ledger), then the new admin calls accept_admin_transfer()"
+          },
+          {
+            "via": "role \"SC_MGR\" → add_supply_controller (any limit) → mint",
+            "step": "the admin calls grant_role(admin, new_holder, \"SC_MGR\"), then revoke_role(admin, GBBTCFCNG3YHPZSEPOR3RKCW4HFJQDVAEGFQZ5GS6R7SDK3AQZ5Z2LGW, \"SC_MGR\")"
+          },
+          {
+            "via": "role \"SUP_CTRLR\" → mint (within its limit and allowed recipients)",
+            "step": "the SC_MGR calls add_supply_controller for the new holder, then remove_supply_controller(manager, GC43UVIRON6YSYQJRPX3TWL52EIOBA3U72REVILBH6DNCOLEJRBMDEWZ)"
+          },
+          {
+            "via": "role \"SUP_CTRLR\" → mint (within its limit and allowed recipients)",
+            "step": "the SC_MGR calls add_supply_controller for the new holder, then remove_supply_controller(manager, GAR36T67E6CUCFFWKNWK3HLD6VSMJJOL7GFDLWH34IB6HQ7KKM4RJJ4Z)"
+          },
+          {
+            "via": "role \"SUP_CTRLR\" → mint (within its limit and allowed recipients)",
+            "step": "the SC_MGR calls add_supply_controller for the new holder, then remove_supply_controller(manager, CBLELM7O6T2F6VESY5MLVUKQQV4Y3AXEWO626ZAR6QUBYTEO22RHEGHJ)"
+          },
+          {
+            "via": "role \"SC_MGR\" → grant \"SUP_CTRLR\" → mint (within its limit and allowed recipients)",
+            "step": "the admin calls grant_role(admin, new_holder, \"SC_MGR\"), then revoke_role(admin, GBBTCFCNG3YHPZSEPOR3RKCW4HFJQDVAEGFQZ5GS6R7SDK3AQZ5Z2LGW, \"SC_MGR\")"
+          }
+        ]
       }
     },
     {
       "capability": "change_sac_admin",
       "path": [
-        "SAC admin contract CAKBV…44H6"
+        "SAC admin Paxos token admin CAKBV…44H6",
+        "Admin → upgrade (replaces the contract code)",
+        "held by GBBTC…2LGW",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GBBTC…2LGW)"
       ],
-      "forgeable": "unknown",
-      "reason": "SAC admin is a contract (wasm ae6886984039…) with no known profile and not a recognised smart account; its rules are not traced",
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold (1 of 1 routes forgeable)",
       "remedy": {
-        "kind": "trace_contract",
+        "kind": "rotate_roles",
         "contract": "CAKBVGHJIK2HPP5JPT2UOP27O2IMKIUUCFGP3LOOMGCZLE3NP73Z44H6",
-        "reason": "SAC admin is a contract (wasm ae6886984039…) with no known profile and not a recognised smart account; its rules are not traced"
+        "profile": "Paxos token admin",
+        "routes": [
+          {
+            "via": "Admin → upgrade (replaces the contract code)",
+            "step": "the admin calls transfer_admin_role(new_admin, live_until_ledger), then the new admin calls accept_admin_transfer()"
+          }
+        ]
       }
     },
     {
       "capability": "freeze",
       "path": [
-        "SAC admin contract CAKBV…44H6"
+        "SAC admin Paxos token admin CAKBV…44H6",
+        "Admin → upgrade (replaces the contract code)",
+        "held by GBBTC…2LGW",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GBBTC…2LGW)"
       ],
-      "forgeable": "unknown",
-      "reason": "SAC admin is a contract (wasm ae6886984039…) with no known profile and not a recognised smart account; its rules are not traced",
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold (1 of 2 routes forgeable)",
       "remedy": {
-        "kind": "trace_contract",
+        "kind": "rotate_roles",
         "contract": "CAKBVGHJIK2HPP5JPT2UOP27O2IMKIUUCFGP3LOOMGCZLE3NP73Z44H6",
-        "reason": "SAC admin is a contract (wasm ae6886984039…) with no known profile and not a recognised smart account; its rules are not traced"
+        "profile": "Paxos token admin",
+        "routes": [
+          {
+            "via": "Admin → upgrade (replaces the contract code)",
+            "step": "the admin calls transfer_admin_role(new_admin, live_until_ledger), then the new admin calls accept_admin_transfer()"
+          }
+        ]
       }
     },
     {
       "capability": "clawback",
       "path": [
-        "SAC admin contract CAKBV…44H6"
+        "SAC admin Paxos token admin CAKBV…44H6",
+        "Admin → upgrade (replaces the contract code)",
+        "held by GBBTC…2LGW",
+        "med threshold needs weight 1",
+        "quantum-vulnerable weight 1 of 1 (GBBTC…2LGW)"
       ],
-      "forgeable": "unknown",
-      "reason": "SAC admin is a contract (wasm ae6886984039…) with no known profile and not a recognised smart account; its rules are not traced",
+      "forgeable": "yes",
+      "reason": "Forging the Ed25519 signers alone reaches the med threshold (1 of 2 routes forgeable)",
       "remedy": {
-        "kind": "trace_contract",
+        "kind": "rotate_roles",
         "contract": "CAKBVGHJIK2HPP5JPT2UOP27O2IMKIUUCFGP3LOOMGCZLE3NP73Z44H6",
-        "reason": "SAC admin is a contract (wasm ae6886984039…) with no known profile and not a recognised smart account; its rules are not traced"
+        "profile": "Paxos token admin",
+        "routes": [
+          {
+            "via": "Admin → upgrade (replaces the contract code)",
+            "step": "the admin calls transfer_admin_role(new_admin, live_until_ledger), then the new admin calls accept_admin_transfer()"
+          }
+        ]
       }
     }
   ],
@@ -162,9 +222,11 @@
       ]
     },
     "change_sac_admin": {
-      "min": 0,
-      "max": null,
-      "keys": []
+      "min": 1,
+      "max": 1,
+      "keys": [
+        "GBBTCFCNG3YHPZSEPOR3RKCW4HFJQDVAEGFQZ5GS6R7SDK3AQZ5Z2LGW"
+      ]
     }
   }
 }

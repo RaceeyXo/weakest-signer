@@ -32,7 +32,7 @@ If the verdict were authorised by the relayer's Ed25519 key, the same attacker c
 
 ## Contract admins
 
-When the SAC admin is a contract, the scanner reads its storage and applies a profile (role-gated admin contracts) or the OpenZeppelin smart-account rules. Both are written from published source and matched to the deployed contract by wasm hash, not by a reproducible build. A wrong profile could hide a route, so a contract can only make a verdict EXPOSED or UNKNOWN, never SAFE. Storage the profile does not explain, an incomplete read, a policy, or a verifier whose wasm hash is not pinned all report UNKNOWN.
+When the SAC admin is a contract, the scanner reads its storage and applies a profile (role-gated admin contracts) or the OpenZeppelin smart-account rules. Both are written from published source and matched to the deployed contract by wasm hash, not by a reproducible build. One exception: the Stellar source of LayerZero's OneSig multisig is not published. Its threshold rule was checked by running the deployed bytecode, and its key count is always "at most". Its signers are stored as addresses, so a quantum attacker needs a signer's public key first, which that signer's first signature reveals; the scanner counts them all as forgeable. A wrong profile could hide a route, so a contract can only make a verdict EXPOSED or UNKNOWN, never SAFE. Storage the profile does not explain, an incomplete read, a policy, or a verifier whose wasm hash is not pinned all report UNKNOWN.
 
 secp256r1 (passkey) signers are counted as forgeable: Shor breaks elliptic-curve keys generally, not only Ed25519.
 

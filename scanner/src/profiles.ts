@@ -6,81 +6,28 @@
  * also lists every storage key the code can write; a contract holding any
  * other key does not match the source we read, so it is left untraced.
  */
-import { Address, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { xdr } from '@stellar/stellar-sdk';
+import { layerZeroSacManager } from './layerzero.js';
+import { paxosTokenAdmin } from './paxos.js';
+import {
+  ALL_SAC_CAPS,
+  addressOf,
+  describeKey,
+  describeProblem,
+  holderOf,
+  roleKey,
+  symbolOf,
+  symbolVec,
+  vecKey,
+  type AdminProfile,
+  type ContractState,
+} from './storage.js';
 import type { Capability, Holder, Route, SacAdmin } from './types.js';
 
-export interface ExtraKey {
-  /** Name the profile reads the value back by. */
-  name: string;
-  key: xdr.ScVal;
-  durability: 'temporary' | 'persistent';
-}
-
-export interface ContractState {
-  /** The admin contract. */
-  id: string;
-  /** The SAC it administers (the one being scanned). */
-  sacId: string;
-  instance: xdr.ScMapEntry[];
-  /** Values of the profile's extra keys; undefined means no such entry. */
-  extra: Record<string, xdr.ScVal | undefined>;
-}
-
-export interface AdminProfile {
-  name: string;
-  /** Where the role map comes from, pinned to a commit. */
-  source: string;
-  extraKeys: ExtraKey[];
-  /** Routes, or a reason the storage does not fit the profile. */
-  routes(state: ContractState): Route[] | { mismatch: string };
-}
-
-// ---- reading Soroban contracttype keys --------------------------------------
-
-function symbolOf(v: xdr.ScVal | undefined): string | undefined {
-  return v !== undefined && xdr.isUnionVariant(v, 'scvSymbol') ? String(v.value) : undefined;
-}
-
-/** `enum Key { Name }` → Vec[Symbol(Name)]; `Name(a)` → Vec[Symbol(Name), a]. */
-function vecKey(key: xdr.ScVal): { name: string; args: xdr.ScVal[] } | undefined {
-  if (!xdr.isUnionVariant(key, 'scvVec')) return undefined;
-  const vec = key.vec ?? [];
-  const name = symbolOf(vec[0]);
-  return name === undefined ? undefined : { name, args: vec.slice(1) };
-}
-
-/** `struct RoleKey { role: Symbol }` → Map{ Symbol(role): Symbol(x) }. */
-function roleKey(key: xdr.ScVal): string | undefined {
-  if (!xdr.isUnionVariant(key, 'scvMap')) return undefined;
-  const map = key.map ?? [];
-  const only = map[0];
-  if (map.length !== 1 || !only || symbolOf(only.key) !== 'role') return undefined;
-  return symbolOf(only.val);
-}
-
-function describeKey(key: xdr.ScVal): string {
-  try {
-    return JSON.stringify(scValToNative(key), (_k, v: unknown) => (typeof v === 'bigint' ? v.toString() : v));
-  } catch {
-    return key.type;
-  }
-}
-
-function addressOf(v: xdr.ScVal): string {
-  return Address.fromScVal(v).toString();
-}
-
-export function holderOf(address: string): Holder {
-  return address.startsWith('G') ? { kind: 'account', id: address } : { kind: 'contract', id: address };
-}
-
-export function symbolVec(...names: string[]): xdr.ScVal {
-  return xdr.ScVal.scvVec(names.map((n) => xdr.ScVal.scvSymbol(n)));
-}
+export { holderOf, symbolVec, type AdminProfile, type ContractState, type ExtraKey } from './storage.js';
 
 // ---- Circle FiatTokenAdmin ----------------------------------------------------
 
-const ALL_SAC_CAPS: Capability[] = ['mint', 'freeze', 'clawback', 'change_sac_admin'];
 const FIAT_TOKEN_ADMIN_ROLES = new Set(['admin', 'pauser', 'blocklister', 'minter_asset_controller']);
 
 /**
@@ -144,7 +91,7 @@ export const fiatTokenAdmin: AdminProfile = {
         else return { mismatch: `unexpected instance key ${describeKey(key)}` };
       }
     } catch (err) {
-      return { mismatch: `could not parse storage: ${err instanceof Error ? err.message : String(err)}` };
+      return { mismatch: describeProblem(err) };
     }
 
     const admin = roles.get('admin');
@@ -251,7 +198,7 @@ export const mgusdMinterGateway: AdminProfile = {
         }
       }
     } catch (err) {
-      return { mismatch: `could not parse storage: ${err instanceof Error ? err.message : String(err)}` };
+      return { mismatch: describeProblem(err) };
     }
 
     const admin = single.get('Admin');
@@ -304,6 +251,17 @@ export const ADMIN_PROFILES: Record<string, AdminProfile> = {
   // Testnet TMGUSD SAC admin CCPGOJYZAJ4H5JW2WFN2C5O4SC6DBJB7QD4ACQ2A3GUMKFMYNXLMYJME (Dec 2026),
   // listed by M0 at docs.m0.org/resources/addresses/mgusd-platform. Storage keys match the source above.
   '59c75ad40be2e9fdffc34d168c0204244cb21ec0da04bc0c9a3a1732709c31dd': mgusdMinterGateway,
+  // Mainnet PYUSD SAC admin CAKBVGHJIK2HPP5JPT2UOP27O2IMKIUUCFGP3LOOMGCZLE3NP73Z44H6 (Dec 2026).
+  // A local build of the source has the same bytes, except that two functions are numbered the other way round.
+  ae68869840391da72e9db3e07a5c3271a645b67101c0ef097ba9604f07823ad0: paxosTokenAdmin,
+  // Three builds of LayerZero's SACManager, all on mainnet (Dec 2026). Their exports and storage keys match the
+  // source, and checks/admin-bytecode runs each of them against the rules in src/layerzero.ts.
+  // USDT0: CA3GUWLOS3QKN6WNRAELSUDSKLDTVTWEDJ3KLGAJG3SIWGA5L3KZYWGJ
+  '82aebc69ff8398deaf4ce031bb7624af949ade992c4cbe890655735cda0d2cda': layerZeroSacManager,
+  // USDY: CCD3RTQ4YBRLNPIVPT7LQUGT7VXZFIYYOG7ISGOCFMHUT6C6QT6MMBCH
+  '1e5c228ae575c63b17e6988094079d3d595a9abfa76668039c99a989a0e2384a': layerZeroSacManager,
+  // USTRY: CDK6R5M46U5ZRCLCOGFJ2V3KG34OXB5LAROWQIPOU6A5IYCTGA6VCXQ6, CETES: CBMFDHFS3KVGK6FL5TCAY75OCDKY656DEA4ORWTFAAZRUHFQGJ3IVZL3
+  fb3b52caecc69149fa8e7b5b7f031bbdf1feae5df01987eb1643cc58e896d323: layerZeroSacManager,
 };
 
 /** Applies a profile; anything that does not fit stays an untraced contract. */

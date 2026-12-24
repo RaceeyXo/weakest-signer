@@ -1,6 +1,7 @@
 /** Kinds of key that can authorise something on Stellar. */
 export type KeyKind =
   | 'ed25519' // classic account key or G-address: broken by Shor
+  | 'secp256k1' // Ethereum-style key: broken by Shor
   | 'sha256_hash' // hash(x) signer: only Grover applies, not considered forgeable
   | 'preauth_tx' // pre-authorised transaction hash: not a signature
   | 'ml_dsa' // FIPS 204 post-quantum key
@@ -88,7 +89,33 @@ export interface SmartAccount {
 export type Holder =
   | { kind: 'account'; id: string; account?: ClassicAccount }
   | { kind: 'contract'; id: string; reason?: string }
-  | { kind: 'smart_account'; id: string; smart: SmartAccount };
+  | { kind: 'smart_account'; id: string; smart: SmartAccount }
+  | MultisigHolder
+  | ControlledHolder;
+
+/** A contract that authorises calls once `threshold` of its signers have signed. */
+export interface MultisigHolder {
+  kind: 'multisig';
+  id: string;
+  profile: string;
+  source: string;
+  threshold: number;
+  signers: { key: string; kind: KeyKind }[];
+  /** Why there may be other ways in. Set when the contract's own source could not be read. */
+  untraced?: string;
+}
+
+/** A contract that others control, for example a bridge whose owner can replace its code. */
+export interface ControlledHolder {
+  kind: 'controlled';
+  id: string;
+  profile: string;
+  source: string;
+  /** Any one way is enough; within a way, every holder must authorise. */
+  ways: { via: string; holders: Holder[] }[];
+  /** A further way in that is not traced. */
+  untraced?: string;
+}
 
 /**
  * One way to reach a SAC capability through an admin contract. Every holder

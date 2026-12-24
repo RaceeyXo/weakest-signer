@@ -2,14 +2,14 @@
   "schema": "weakest-signer/report/v2",
   "subject": "USDT0:GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q",
   "network": "mainnet",
-  "scannedLedger": 66153986,
+  "scannedLedger": 66164092,
   "sacContractId": "CBSJZEIO5C7KC2SF3MKSNXXJSW5G3VTNBX4ATMKUI3B2MR4JKM4R26YF",
   "sacAdmin": {
-    "kind": "contract",
+    "kind": "managed",
     "id": "CA3GUWLOS3QKN6WNRAELSUDSKLDTVTWEDJ3KLGAJG3SIWGA5L3KZYWGJ",
-    "detail": "SAC admin is a contract (wasm 82aebc69ff83…) with no known profile and not a recognised smart account; its rules are not traced"
+    "detail": "LayerZero SACManager"
   },
-  "verdict": "UNKNOWN",
+  "verdict": "EXPOSED",
   "findings": [
     {
       "capability": "take_over_issuer",
@@ -54,53 +54,97 @@
     {
       "capability": "mint",
       "path": [
-        "SAC admin contract CA3GU…YWGJ"
+        "SAC admin LayerZero SACManager CA3GU…YWGJ",
+        "owner → grant itself UPGRADER_ROLE → upgrade (replaces the contract code)",
+        "held by LayerZero OneSig CBCZ5…QKR6",
+        "3 of 5 signers needed",
+        "quantum-vulnerable signers: 5 (0x00f…78f2, 0x419…6ac5, 0x488…434c, 0x5f0…b982, 0x7d8…afea)"
       ],
-      "forgeable": "unknown",
-      "reason": "SAC admin is a contract (wasm 82aebc69ff83…) with no known profile and not a recognised smart account; its rules are not traced",
+      "forgeable": "yes",
+      "reason": "Forging 3 secp256k1 signers of LayerZero OneSig is enough (2 of 2 routes forgeable)",
       "remedy": {
-        "kind": "trace_contract",
+        "kind": "rotate_roles",
         "contract": "CA3GUWLOS3QKN6WNRAELSUDSKLDTVTWEDJ3KLGAJG3SIWGA5L3KZYWGJ",
-        "reason": "SAC admin is a contract (wasm 82aebc69ff83…) with no known profile and not a recognised smart account; its rules are not traced"
+        "profile": "LayerZero SACManager",
+        "routes": [
+          {
+            "via": "owner → grant itself UPGRADER_ROLE → upgrade (replaces the contract code)",
+            "step": "the owner calls begin_ownership_transfer(new_owner, ttl), then the new owner calls accept_ownership()"
+          },
+          {
+            "via": "role \"MINTER_ROLE\" → mint",
+            "step": "the owner calls grant_role(new_holder, \"MINTER_ROLE\", owner), then revoke_role(CBOWOLFSDM5PZXNFIVDMP5NZ7U2GSIHED6H6R446QOHF266XINKUMMF6, \"MINTER_ROLE\", owner)"
+          }
+        ]
       }
     },
     {
       "capability": "change_sac_admin",
       "path": [
-        "SAC admin contract CA3GU…YWGJ"
+        "SAC admin LayerZero SACManager CA3GU…YWGJ",
+        "owner → grant itself UPGRADER_ROLE → upgrade (replaces the contract code)",
+        "held by LayerZero OneSig CBCZ5…QKR6",
+        "3 of 5 signers needed",
+        "quantum-vulnerable signers: 5 (0x00f…78f2, 0x419…6ac5, 0x488…434c, 0x5f0…b982, 0x7d8…afea)"
       ],
-      "forgeable": "unknown",
-      "reason": "SAC admin is a contract (wasm 82aebc69ff83…) with no known profile and not a recognised smart account; its rules are not traced",
+      "forgeable": "yes",
+      "reason": "Forging 3 secp256k1 signers of LayerZero OneSig is enough (1 of 1 routes forgeable)",
       "remedy": {
-        "kind": "trace_contract",
+        "kind": "rotate_roles",
         "contract": "CA3GUWLOS3QKN6WNRAELSUDSKLDTVTWEDJ3KLGAJG3SIWGA5L3KZYWGJ",
-        "reason": "SAC admin is a contract (wasm 82aebc69ff83…) with no known profile and not a recognised smart account; its rules are not traced"
+        "profile": "LayerZero SACManager",
+        "routes": [
+          {
+            "via": "owner → grant itself UPGRADER_ROLE → upgrade (replaces the contract code)",
+            "step": "the owner calls begin_ownership_transfer(new_owner, ttl), then the new owner calls accept_ownership()"
+          }
+        ]
       }
     },
     {
       "capability": "freeze",
       "path": [
-        "SAC admin contract CA3GU…YWGJ"
+        "SAC admin LayerZero SACManager CA3GU…YWGJ",
+        "owner → grant itself UPGRADER_ROLE → upgrade (replaces the contract code)",
+        "held by LayerZero OneSig CBCZ5…QKR6",
+        "3 of 5 signers needed",
+        "quantum-vulnerable signers: 5 (0x00f…78f2, 0x419…6ac5, 0x488…434c, 0x5f0…b982, 0x7d8…afea)"
       ],
-      "forgeable": "unknown",
-      "reason": "SAC admin is a contract (wasm 82aebc69ff83…) with no known profile and not a recognised smart account; its rules are not traced",
+      "forgeable": "yes",
+      "reason": "Forging 3 secp256k1 signers of LayerZero OneSig is enough (1 of 1 routes forgeable)",
       "remedy": {
-        "kind": "trace_contract",
+        "kind": "rotate_roles",
         "contract": "CA3GUWLOS3QKN6WNRAELSUDSKLDTVTWEDJ3KLGAJG3SIWGA5L3KZYWGJ",
-        "reason": "SAC admin is a contract (wasm 82aebc69ff83…) with no known profile and not a recognised smart account; its rules are not traced"
+        "profile": "LayerZero SACManager",
+        "routes": [
+          {
+            "via": "owner → grant itself UPGRADER_ROLE → upgrade (replaces the contract code)",
+            "step": "the owner calls begin_ownership_transfer(new_owner, ttl), then the new owner calls accept_ownership()"
+          }
+        ]
       }
     },
     {
       "capability": "clawback",
       "path": [
-        "SAC admin contract CA3GU…YWGJ"
+        "SAC admin LayerZero SACManager CA3GU…YWGJ",
+        "owner → grant itself UPGRADER_ROLE → upgrade (replaces the contract code)",
+        "held by LayerZero OneSig CBCZ5…QKR6",
+        "3 of 5 signers needed",
+        "quantum-vulnerable signers: 5 (0x00f…78f2, 0x419…6ac5, 0x488…434c, 0x5f0…b982, 0x7d8…afea)"
       ],
-      "forgeable": "unknown",
-      "reason": "SAC admin is a contract (wasm 82aebc69ff83…) with no known profile and not a recognised smart account; its rules are not traced",
+      "forgeable": "yes",
+      "reason": "Forging 3 secp256k1 signers of LayerZero OneSig is enough (1 of 1 routes forgeable)",
       "remedy": {
-        "kind": "trace_contract",
+        "kind": "rotate_roles",
         "contract": "CA3GUWLOS3QKN6WNRAELSUDSKLDTVTWEDJ3KLGAJG3SIWGA5L3KZYWGJ",
-        "reason": "SAC admin is a contract (wasm 82aebc69ff83…) with no known profile and not a recognised smart account; its rules are not traced"
+        "profile": "LayerZero SACManager",
+        "routes": [
+          {
+            "via": "owner → grant itself UPGRADER_ROLE → upgrade (replaces the contract code)",
+            "step": "the owner calls begin_ownership_transfer(new_owner, ttl), then the new owner calls accept_ownership()"
+          }
+        ]
       }
     }
   ],
@@ -112,23 +156,39 @@
     },
     "mint": {
       "min": 0,
-      "max": null,
-      "keys": []
+      "max": 3,
+      "keys": [
+        "0x00f6d2b4b69ce697f913da16a9d73283dc4c78f2",
+        "0x4192d72c281db0ef10464dd274ee583c33256ac5",
+        "0x488a3d37442f583c1c0a356118d1d6181b22434c"
+      ]
     },
     "freeze": {
       "min": 0,
-      "max": null,
-      "keys": []
+      "max": 3,
+      "keys": [
+        "0x00f6d2b4b69ce697f913da16a9d73283dc4c78f2",
+        "0x4192d72c281db0ef10464dd274ee583c33256ac5",
+        "0x488a3d37442f583c1c0a356118d1d6181b22434c"
+      ]
     },
     "clawback": {
       "min": 0,
-      "max": null,
-      "keys": []
+      "max": 3,
+      "keys": [
+        "0x00f6d2b4b69ce697f913da16a9d73283dc4c78f2",
+        "0x4192d72c281db0ef10464dd274ee583c33256ac5",
+        "0x488a3d37442f583c1c0a356118d1d6181b22434c"
+      ]
     },
     "change_sac_admin": {
       "min": 0,
-      "max": null,
-      "keys": []
+      "max": 3,
+      "keys": [
+        "0x00f6d2b4b69ce697f913da16a9d73283dc4c78f2",
+        "0x4192d72c281db0ef10464dd274ee583c33256ac5",
+        "0x488a3d37442f583c1c0a356118d1d6181b22434c"
+      ]
     }
   }
 }

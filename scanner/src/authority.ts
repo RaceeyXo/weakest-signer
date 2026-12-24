@@ -10,11 +10,13 @@ import type {
   Capability,
   ContextRule,
   ClassicAccount,
+  ControlledHolder,
   Finding,
   Holder,
   Forgeable,
   Remedy,
   KeyKind,
+  MultisigHolder,
   Route,
   SacAdmin,
   SmartAccount,
@@ -26,6 +28,7 @@ import type {
 export function isShorVulnerable(kind: KeyKind): Forgeable {
   switch (kind) {
     case 'ed25519':
+    case 'secp256k1':
       return 'yes';
     case 'sha256_hash':
     case 'preauth_tx':
@@ -218,6 +221,8 @@ function holderFinding(capability: Capability, holder: Holder, target: string, d
     }
     return smartAccountFinding(capability, holder.smart, target, depth + 1);
   }
+  if (holder.kind === 'multisig') return multisigFinding(capability, holder);
+  if (holder.kind === 'controlled') return controlledFinding(capability, holder, depth);
   if (!holder.account) {
     return {
       capability,
@@ -232,12 +237,50 @@ function holderFinding(capability: Capability, holder: Holder, target: string, d
 }
 
 /**
+ * A multisig contract. Never "no": its rules are not from a verified build,
+ * so signers Shor cannot forge leave it unknown.
+ */
+function multisigFinding(capability: Capability, m: MultisigHolder): Finding {
+  const weak = m.signers.filter((s) => isShorVulnerable(s.kind) === 'yes');
+  const path = [
+    `held by ${m.profile} ${short(m.id)}`,
+    `${m.threshold} of ${m.signers.length} signers needed`,
+    `quantum-vulnerable signers: ${weak.length}${weak.length ? ` (${weak.map((s) => short(s.key)).join(', ')})` : ''}`,
+  ];
+  if (weak.length >= m.threshold) {
+    const kinds = [...new Set(weak.map((s) => s.kind))].join(' and ');
+    return { capability, path, forgeable: 'yes', reason: `Forging ${m.threshold} ${kinds} signers of ${m.profile} is enough` };
+  }
+  const reason = m.untraced ?? `${m.profile} is recognised by wasm hash, not a verified build`;
+  return { capability, path, forgeable: 'unknown', reason, remedy: { kind: 'trace_contract', contract: m.id, reason } };
+}
+
+/** A contract others control: any one way in is enough, and like every contract it is never "no" by itself. */
+function controlledFinding(capability: Capability, c: ControlledHolder, depth: number): Finding {
+  const head = `held by ${c.profile} ${short(c.id)}`;
+  const unknown = (reason: string, path: string[] = [], remedy?: Remedy): Finding => ({
+    capability,
+    path: [head, ...path],
+    forgeable: 'unknown',
+    reason,
+    remedy: remedy ?? { kind: 'trace_contract', contract: c.id, reason },
+  });
+  if (depth > 2) return unknown('contracts nested too deep to trace');
+  const per = c.ways.map((w) => routeFinding({ capability, via: w.via, holders: w.holders }, c.id, depth + 1));
+  const yes = per.find((f) => f.forgeable === 'yes');
+  if (yes) return { capability, path: [head, ...yes.path], forgeable: 'yes', reason: yes.reason };
+  const open = per.find((f) => f.forgeable === 'unknown');
+  if (open) return unknown(open.reason, open.path, open.remedy);
+  return unknown(c.untraced ?? `${c.profile} is recognised by wasm hash, not a verified build`);
+}
+
+/**
  * One route through an admin contract. Every holder must authorise, so the
  * route is closed if any holder is safe, open only if all are forgeable.
  */
-export function routeFinding(route: Route, target = ''): Finding {
+export function routeFinding(route: Route, target = '', depth = 0): Finding {
   const { capability, via, holders } = route;
-  const per = holders.map((h) => holderFinding(capability, h, target));
+  const per = holders.map((h) => holderFinding(capability, h, target, depth));
   const path = [via, ...per.flatMap((f) => f.path)];
   if (per.length === 0) {
     return { capability, path, forgeable: 'unknown', reason: 'route with no holders' };
@@ -250,7 +293,7 @@ export function routeFinding(route: Route, target = ''): Finding {
     capability,
     path,
     forgeable: 'yes',
-    reason: per.length === 1 ? per[0]!.reason : `Forging Ed25519 signers alone satisfies all ${per.length} required roles`,
+    reason: per.length === 1 ? per[0]!.reason : `Forging quantum-vulnerable signers alone satisfies all ${per.length} required roles`,
     ...(per.length === 1 && per[0]!.remedy ? { remedy: per[0]!.remedy } : {}),
   };
 }
