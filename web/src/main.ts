@@ -7,6 +7,7 @@ import { checkVerdict, readAttestation, verdictName, type AttestationRead } from
 import { parseSubject, scanAsset } from '../../scanner/src/scan.js';
 import { buildTrees, CAPABILITY_ORDER, type TreeNode } from '../../scanner/src/tree.js';
 import type { Capability, Forgeable, KeyCount, Report, SacAdminSummary, Verdict } from '../../scanner/src/types.js';
+import type { LockState } from './lock.js';
 import { EXAMPLES, EXPLORER, MAX_AGE_LEDGERS, REGISTRY_ID, SCANNER_ID } from './config.js';
 
 /** Committed mainnet results, put in at build time by vite.config.ts. */
@@ -245,6 +246,7 @@ async function scan(raw: string): Promise<void> {
   button.disabled = true;
   setHero(subject.code, null, 'Following every contract and key behind it…');
   heroNumber.classList.add('is-busy');
+  setLock({ kind: 'busy' });
   scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
   status.textContent = `Scanning ${subject.code}… (issuer, SAC admin, and every contract and key behind it)`;
   try {
@@ -257,7 +259,7 @@ async function scan(raw: string): Promise<void> {
     result.replaceChildren(renderReport(report, attestation));
     result.hidden = false;
     const mint = report.keyCounts.mint;
-    setHero(subject.code, mint ?? null, `${mint ? sentence(mint) : 'Not known'}. Scanned just now on ${net.name}.`);
+    setHero(subject.code, mint ?? null, `${mint ? readOn(mint) : 'Not known.'} Scanned just now on ${net.name}.`);
     status.textContent = '';
   } catch (err) {
     if (mine !== run) return;
@@ -284,6 +286,45 @@ const heroNumber = document.getElementById('hero-number')!;
 const heroCaption = document.getElementById('hero-caption')!;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
+/** The same rings drawn flat: the board's icons, and the hero where WebGL is missing or still loading. */
+function flatRings(state: LockState): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 48 48');
+  const circle = (r: number, attrs: Record<string, string>) => {
+    const c = document.createElementNS(ns, 'circle');
+    for (const [k, v] of Object.entries({ cx: '24', cy: '24', r: `${r}`, ...attrs })) c.setAttribute(k, v);
+    svg.append(c);
+  };
+  if (state.kind === 'sealed') circle(20, { fill: 'currentColor' });
+  else {
+    circle(4.5, { class: 'coin' });
+    const rings = state.kind === 'rings' ? Math.min(state.rings, 6) : 0;
+    for (let i = 0; i < rings; i++) {
+      const r = 22 - i * Math.min(5.5, 16 / rings);
+      circle(r, { fill: 'none', stroke: 'currentColor', 'stroke-width': '2', ...(state.kind === 'rings' && state.broken ? { pathLength: '80', 'stroke-dasharray': '8 2' } : {}) });
+    }
+  }
+  return svg;
+}
+
+const lockCanvas = document.getElementById('lock') as HTMLCanvasElement;
+let lockState: LockState = { kind: 'unknown' };
+let drawLock: ((s: LockState) => void) | null = null;
+function setLock(state: LockState): void {
+  lockState = state;
+  document.getElementById('lock-flat')!.replaceChildren(flatRings(state));
+  drawLock?.(state);
+}
+// Loaded after the page, so the question, the answer and the scan box never wait for 3D.
+void import('./lock.js')
+  .then(({ createLock }) => {
+    drawLock = createLock(lockCanvas, () => calm.matches);
+    drawLock(lockState);
+    lockCanvas.parentElement!.classList.add('is-3d');
+  })
+  .catch(() => {});
+
 /** The hero's question names a token and its number is the answer. `null` means there is no answer yet. */
 function setHero(code: string, k: KeyCountRange | null, caption: string): void {
   // "No key can" is words, never a 0, which would read as "no key is needed".
@@ -294,6 +335,7 @@ function setHero(code: string, k: KeyCountRange | null, caption: string): void {
   heroCaption.textContent = caption;
   heroNumber.className = `hero-number${none ? ' is-words' : ''}${k !== null && k.max !== null && k.max <= 1 ? ' is-weak' : ''}`;
   const glyph = h('span', { class: 'glyph' }, atMost ? h('span', { class: 'at-most' }, '≤') : null, text);
+  setLock(none ? { kind: 'sealed' } : k === null || k.max === null ? { kind: 'unknown' } : { kind: 'rings', rings: k.max, broken: atMost });
   const changed = heroNumber.textContent !== glyph.textContent;
   heroNumber.replaceChildren(glyph);
   if (changed && !calm.matches) {
@@ -303,7 +345,9 @@ function setHero(code: string, k: KeyCountRange | null, caption: string): void {
 
 type KeyCountRange = Pick<KeyCount, 'min' | 'max'>;
 const words = (k: KeyCountRange) => describeKeyCount({ min: k.min, max: k.max, keys: [] });
-const sentence = (k: KeyCountRange) => words(k).replace(/^./, (c) => c.toUpperCase());
+/** Reads on from the hero's number: "1" + "stolen key is enough." */
+const readOn = (k: KeyCountRange) =>
+  k.max === null ? (k.min === null ? 'Every route is locked.' : 'Not known.') : `stolen key${k.max === 1 ? ' is' : 's are'} enough.${k.min === k.max ? '' : ' It could take fewer.'}`;
 const day = new Date(`${__BOARD__.scanned}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 /** Groups the committed results by how many keys it takes, fewest first. Pointing at a token puts it in the hero. */
@@ -321,7 +365,7 @@ function renderBoard(): void {
       h(
         'div',
         { class: `group${n <= 1 ? ' is-weak' : ''}` },
-        h('h3', {}, n === Infinity ? 'No key can' : `${n} key${n === 1 ? '' : 's'}`),
+        h('h3', {}, flatRings(n === Infinity ? { kind: 'sealed' } : { kind: 'rings', rings: n, broken: false }), n === Infinity ? 'No key can' : `${n} key${n === 1 ? '' : 's'}`),
         ...assets.sort((a, b) => a.subject.localeCompare(b.subject)).map((a) => {
           const code = a.subject.split(':')[0]!;
           const b = h(
@@ -330,7 +374,7 @@ function renderBoard(): void {
             h('span', {}, code),
             a.min !== a.max ? h('span', { class: 'at-most' }, '≤') : null,
           );
-          const show = () => setHero(code, a, `${sentence(a)}. Click to scan it live.`);
+          const show = () => setHero(code, a, `${readOn(a)} Click to scan it live.`);
           // Touch has no pointing: a tap goes straight to the scan.
           b.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && show());
           b.addEventListener('focus', () => b.matches(':focus-visible') && show());
@@ -348,7 +392,7 @@ function renderBoard(): void {
 /** What the hero says before any scan: the first one-key token on mainnet, or nothing on testnet. */
 function resetHero(): void {
   const first = __BOARD__.assets.filter((a) => a.max !== null).sort((a, b) => a.max! - b.max! || a.subject.localeCompare(b.subject))[0];
-  if (net.name === 'mainnet' && first) setHero(first.subject.split(':')[0]!, first, `${sentence(first)}. Scanned ${day}.`);
+  if (net.name === 'mainnet' && first) setHero(first.subject.split(':')[0]!, first, `${readOn(first)} Scanned ${day}.`);
   else setHero('this token', null, 'Scan an asset to find out.');
 }
 function setNetwork(name: NetworkConfig['name']): void {

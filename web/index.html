@@ -5,8 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Weakest Signer: how many stolen keys does it take to print this token?</title>
     <meta name="description" content="Scan any Stellar asset: how many stolen keys it takes to mint, freeze, claw back or take it over, and whether a quantum computer could forge them." />
-    <meta name="theme-color" content="#eceeef" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#111315" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#0f1113" />
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
@@ -19,6 +18,7 @@
       <section class="hero">
         <div class="ask">
           <h1>How many stolen keys does it take to print <span id="hero-token" class="hero-token">this token?</span></h1>
+          <p class="lede">For lending teams choosing collateral, and issuers protecting their keys.</p>
           <form id="scan-form" autocomplete="off">
             <label for="subject">Scan any Stellar asset, as <code>CODE:ISSUER</code></label>
             <div class="row">
@@ -33,8 +33,14 @@
           </form>
         </div>
         <div class="answer">
-          <p id="hero-number" class="hero-number" aria-hidden="true"></p>
-          <p id="hero-caption" class="hero-caption"></p>
+          <div class="lock" aria-hidden="true">
+            <div id="lock-flat"></div>
+            <canvas id="lock"></canvas>
+          </div>
+          <div class="readout">
+            <p id="hero-number" class="hero-number"></p>
+            <p id="hero-caption" class="hero-caption"></p>
+          </div>
         </div>
       </section>
 
@@ -45,13 +51,14 @@
         <h2 id="board-title"></h2>
         <div class="groups" id="groups"></div>
         <p class="note">
-          ≤ means at most: part of the authority could not be traced, so it might take fewer. A low number is a question for the
+          Each ring is one key a thief has to steal. Broken rings, and ≤, mean at most: part of the authority could not be
+          traced, so it might take fewer. A low number is a question for the
           issuer, not proof of poor security: one key can be split among several people off chain.
         </p>
       </section>
 
       <section id="how">
-        <h2>For lending teams choosing collateral, and issuers protecting their keys.</h2>
+        <h2>We follow the power behind a token until it ends in keys, then count them.</h2>
         <ol>
           <li>
             <h3>Follow the power</h3>
